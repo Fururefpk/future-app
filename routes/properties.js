@@ -10,7 +10,7 @@ const express = require('express');
 const router = express.Router();
 
 const propertyController = require('../controllers/propertyController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, optionalAuth, authorize } = require('../middleware/auth');
 const { propertyUploader } = require('../middleware/upload');
 
 // ── Public routes (no auth needed) ───────────────────────────────
@@ -35,23 +35,33 @@ router.get('/featured', propertyController.getFeaturedProperties);
 router.get('/cities', propertyController.getAvailableCities);
 
 /**
- * GET /properties/user/:userId
- * Returns all approved listings for a specific landlord (public profile).
+ * GET /properties/me
+ * The signed-in landlord's own listings in EVERY status (live, pending,
+ * rejected). Must be declared before '/:id'.
  */
-router.get('/user/:userId', propertyController.getLandlordProperties);
+router.get('/me', protect, propertyController.getMyProperties);
+
+/**
+ * GET /properties/user/:userId
+ * Public profile: approved listings only. The owner / an admin (valid token)
+ * also see their non-approved listings.
+ */
+router.get('/user/:userId', optionalAuth, propertyController.getLandlordProperties);
 
 /**
  * GET /properties/:id
  * Single property detail — increments view count.
+ * Non-approved listings are only visible to their owner and admins.
  */
-router.get('/:id', propertyController.getPropertyById);
+router.get('/:id', optionalAuth, propertyController.getPropertyById);
 
 // ── Protected — Landlord / Admin ──────────────────────────────────
 
 /**
  * POST /properties
  * Create a new listing. Accepts up to 8 images.
- * Status defaults to 'pending' — an admin must approve before it's public.
+ * Goes live immediately (AUTO_APPROVE_LISTINGS, default on); admins can take
+ * it down afterwards. With AUTO_APPROVE_LISTINGS=false it starts 'pending'.
  */
 router.post(
   '/',

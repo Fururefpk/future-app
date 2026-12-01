@@ -11,6 +11,7 @@ const User = require('../models/User');
 const Inquiry = require('../models/Inquiry');
 const Maintenance = require('../models/Maintenance');
 const Tenancy = require('../models/Tenancy');
+const flags = require('../config/flags');
 
 // ── Helpers ───────────────────────────────────────────────────────
 const err = (res, status, message) => res.status(status).json({ success: false, message });
@@ -45,6 +46,24 @@ const protect = async (req, res, next) => {
   }
 };
 
+// ── optionalAuth ──────────────────────────────────────────────────
+/**
+ * Like `protect`, but never rejects: if a valid Bearer token is present,
+ * req.user is set; otherwise the request continues as anonymous.
+ * Used by public routes that show more to the owner / an admin.
+ */
+const optionalAuth = async (req, res, next) => {
+  try {
+    const header = req.headers.authorization;
+    if (header?.startsWith('Bearer ')) {
+      const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select('-password -refreshTokens').lean();
+      if (user && user.isActive !== false) req.user = user;
+    }
+  } catch (_) { /* bad or expired token => treat as anonymous */ }
+  next();
+};
+
 // ── authorize ─────────────────────────────────────────────────────
 /**
  * Restricts access to specific roles.
@@ -65,6 +84,8 @@ const authorize = (...roles) => (req, res, next) => {
  */
 const requireVerified = (req, res, next) => {
   if (!req.user) return err(res, 401, 'Not authenticated');
+  // Verification is optional unless REQUIRE_VERIFICATION=true (see config/flags.js)
+  if (!flags.requireVerification()) return next();
   const v = req.user.verification;
   if (!v || v.status !== 'verified') {
     return err(res, 403, 'Identity verification required to perform this action. Please verify your Ghana Card and face in Settings.');
@@ -185,6 +206,7 @@ const requireTenancyParticipant = async (req, res, next) => {
 
 module.exports = {
   protect,
+  optionalAuth,
   authorize,
   requireVerified,
   requireInquiryParticipant,

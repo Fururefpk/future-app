@@ -77,7 +77,7 @@ window.FPH.dashboard = (() => {
         case 'rent':        data = await FPH.rent.myInvoices(); break;
         case 'inquiries':   data = await FPH.chat.getAll(); break;
         case 'users':       data = await FPH.admin.getUsers(); break;
-        case 'properties':  data = await FPH.admin.getPendingProperties(); break;
+        case 'properties':  data = await FPH.admin.getAllProperties({ limit: 50 }); break;
         case 'verifications': data = await FPH.admin.getPendingVerifications(); break;
         case 'audit':       data = await FPH.admin.getAuditLog(); break;
         case 'maintenance': data = await FPH.maintenance.myRequests(); break;

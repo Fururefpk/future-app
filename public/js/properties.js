@@ -24,18 +24,21 @@ window.FPH.properties = (() => {
     return d;
   }
 
-  async function getById(id) {
-    const hit = Cache.get(`property:${id}`);
-    if (hit) return hit;
-    const d = await api.get(`/properties/${id}`, {auth:false});
+  // fresh:true skips the cache (edit form). Sends the token when signed in so
+  // owners can open their own non-public listings.
+  async function getById(id, { fresh = false } = {}) {
+    if (!fresh) {
+      const hit = Cache.get(`property:${id}`);
+      if (hit) return hit;
+    }
+    const d = await api.get(`/properties/${id}`);
     Cache.set(`property:${id}`, d);
     return d;
   }
 
   async function getMyListings() {
-    const me = FPH.auth.getUser()?._id;
-    if (!me) throw new Error('Not authenticated');
-    return api.get(`/properties/user/${me}`);
+    if (!FPH.auth.getUser()) throw new Error('Not authenticated');
+    return api.get('/properties/me');
   }
 
   async function create(payload, images=[]) {

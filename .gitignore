@@ -43,3 +43,7 @@ uploads/
 tmp/
 .vercel
 .env*
+
+.edge-dashboard-diagnostic/
+.edge-live-diagnostic/
+edge-live-dashboard.png

@@ -2,9 +2,18 @@
 const Property = require('../models/Property');
 const Inquiry  = require('../models/Inquiry');
 const { deleteCloudinaryImage } = require('../middleware/upload');
+const flags = require('../config/flags');
 
 const ok  = (res, data, status = 200) => res.status(status).json({ success: true, data });
 const err = (res, msg, status = 400) => res.status(status).json({ success: false, message: msg });
+
+// amenities may arrive as a JSON string, a comma list, or an array — never throw
+function parseAmenities(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String);
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.map(String); } catch (_) { /* fall through */ }
+  return String(raw).split(',').map(s => s.trim()).filter(Boolean);
+}
 
 // ── Get all (with search + filters + pagination) ───────────────
 exports.getAllProperties = async (req, res, next) => {
@@ -71,7 +80,14 @@ exports.getPropertyById = async (req, res, next) => {
     const property = await Property.findOne({ _id: req.params.id, isDeleted: false })
       .populate('landlord','firstName lastName avatar phone').lean();
     if (!property) return err(res, 'Property not found', 404);
-    await Property.findByIdAndUpdate(req.params.id, { $inc: { viewCount: 1 } });
+
+    const landlordId = String(property.landlord?._id || property.landlord);
+    const isOwner    = !!req.user && String(req.user._id) === landlordId;
+    const isAdmin    = !!req.user && req.user.role === 'admin';
+    // A listing an admin took down (or one awaiting review) is not public
+    if (property.status !== 'approved' && !isOwner && !isAdmin) return err(res, 'Property not found', 404);
+
+    if (!isOwner) await Property.findByIdAndUpdate(req.params.id, { $inc: { viewCount: 1 } });
     ok(res, { property });
   } catch (e) { next(e); }
 };
@@ -87,21 +103,41 @@ exports.getLandlordProperties = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+// ── The signed-in landlord's own listings (all statuses) ───────
+exports.getMyProperties = async (req, res, next) => {
+  try {
+    const properties = await Property.find({ landlord: req.user._id, isDeleted: false })
+      .sort('-createdAt').lean();
+    ok(res, { properties });
+  } catch (e) { next(e); }
+};
+
 // ── Create ─────────────────────────────────────────────────────
 exports.createProperty = async (req, res, next) => {
   try {
     const { name, address, city, region, price, propertyType, rooms, bathrooms, description, amenities } = req.body;
     if (!name || !address || !city || !price) return err(res, 'name, address, city, price are required');
+    const priceNum = Number(price);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) return err(res, 'price must be a positive number');
 
     const images = (req.files || []).map(f => ({ url: f.path, publicId: f.filename }));
+    const live   = flags.autoApproveListings();
+    const roomsNum = (rooms === undefined || rooms === '') ? 1 : Number(rooms);
     const property = await Property.create({
-      name, address, city, region, price: Number(price),
+      name, address, city, region, price: priceNum,
       propertyType: propertyType || 'apartment',
-      rooms: Number(rooms) || 1, bathrooms: Number(bathrooms) || 1,
-      description, amenities: amenities ? JSON.parse(amenities) : [],
+      rooms: Number.isFinite(roomsNum) ? roomsNum : 1,
+      bathrooms: Number(bathrooms) || 1,
+      description, amenities: parseAmenities(amenities),
       images, landlord: req.user._id,
+      status: live ? 'approved' : 'pending',
+      approvedAt: live ? new Date() : null,
     });
-    ok(res, { property }, 201);
+    ok(res, {
+      property,
+      message: live ? 'Your listing is live.' : 'Listing submitted for admin approval.',
+      ...(req.uploadWarning && { warning: req.uploadWarning }),
+    }, 201);
   } catch (e) { next(e); }
 };
 
@@ -113,15 +149,26 @@ exports.updateProperty = async (req, res, next) => {
     if (property.landlord.toString() !== req.user._id.toString() && req.user.role !== 'admin')
       return err(res, 'Not authorised', 403);
 
-    const allowed = ['name','address','city','region','price','propertyType','rooms','bathrooms','description','amenities'];
+    const allowed = ['name','address','city','region','price','propertyType','rooms','bathrooms','description'];
     allowed.forEach(k => { if (req.body[k] !== undefined) property[k] = req.body[k]; });
+    if (req.body.amenities !== undefined) property.amenities = parseAmenities(req.body.amenities);
 
     const newImages = (req.files || []).map(f => ({ url: f.path, publicId: f.filename }));
     property.images.push(...newImages);
-    if (property.status !== 'pending') property.status = 'pending'; // re-review on edit
+
+    // Edits stay live by default. Re-review only happens when pre-approval is
+    // switched on, or to let an admin re-check a listing they had rejected.
+    if (req.user.role !== 'admin') {
+      if (!flags.autoApproveListings()) {
+        property.status = 'pending';
+      } else if (property.status === 'rejected') {
+        property.status = 'pending';
+        property.rejectionReason = null;
+      }
+    }
 
     await property.save();
-    ok(res, { property });
+    ok(res, { property, ...(req.uploadWarning && { warning: req.uploadWarning }) });
   } catch (e) { next(e); }
 };
 

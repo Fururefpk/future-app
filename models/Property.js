@@ -1,5 +1,6 @@
 'use strict';
 const mongoose = require('mongoose');
+const flags    = require('../config/flags');
 
 const imageSchema = new mongoose.Schema({
   url:      { type: String, required: true },
@@ -27,7 +28,9 @@ const PropertySchema = new mongoose.Schema({
   images:   { type: [imageSchema], default: [] },
   landlord: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 
-  status:          { type: String, enum: ['pending','approved','rejected'], default: 'pending' },
+  // Live immediately unless AUTO_APPROVE_LISTINGS=false (see config/flags.js).
+  status:          { type: String, enum: ['pending','approved','rejected'],
+                     default: () => (flags.autoApproveListings() ? 'approved' : 'pending') },
   rejectionReason: { type: String, default: null },
   approvedAt:      { type: Date, default: null },
   approvedBy:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

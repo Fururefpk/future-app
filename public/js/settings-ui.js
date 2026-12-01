@@ -5,7 +5,7 @@ window.FPH.settingsUI = (() => {
   const I   = n => FPH.icons?.get(n) || '';
   const esc = s => FPH.utils.escapeHtml(s);
 
-  function render(container) {
+  function render(container, initialTab = 'profile') {
     const u = FPH.auth.getUser() || {};
     const v = u.verification || {};
 
@@ -28,23 +28,36 @@ window.FPH.settingsUI = (() => {
         <div id="settingsTabContent"></div>
       </div>`;
 
-    showTab('profile');
+    showTab(initialTab);
   }
 
-  function showTab(tab, btnEl) {
-    document.querySelectorAll('#settingsTabs .tab-btn').forEach(b => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
+  // The click dispatcher calls showTab(buttonElement, 'tabName') for these
+  // buttons, while code calls showTab('tabName'). Accept both orders.
+  function showTab(a, b) {
+    const isEl = x => x && typeof x === 'object' && x.nodeType === 1;
+    const tab  = typeof a === 'string' ? a : (typeof b === 'string' ? b : 'profile');
+    const btnEl = isEl(a) ? a : (isEl(b) ? b : null);
+
+    document.querySelectorAll('#settingsTabs .tab-btn').forEach(x =>
+      x.classList.toggle('active', btnEl ? x === btnEl : x.dataset.value === tab));
+
     const c = document.getElementById('settingsTabContent');
     if (!c) return;
     const u = FPH.auth.getUser() || {};
     const v = u.verification || {};
 
-    switch (tab) {
-      case 'profile':      c.innerHTML = _profileTab(u);      break;
-      case 'security':     c.innerHTML = _securityTab();       break;
-      case 'verification': c.innerHTML = _verificationTab(v);  break;
-      case 'notifications':c.innerHTML = _notificationsTab();  break;
-      case 'danger':       c.innerHTML = _dangerTab();         break;
+    try {
+      switch (tab) {
+        case 'profile':      c.innerHTML = _profileTab(u);      break;
+        case 'security':     c.innerHTML = _securityTab();       break;
+        case 'verification': c.innerHTML = _verificationTab(v);  break;
+        case 'notifications':c.innerHTML = _notificationsTab();  break;
+        case 'danger':       c.innerHTML = _dangerTab();         break;
+        default:             c.innerHTML = _profileTab(u);
+      }
+    } catch (e) {
+      console.error('settings tab error:', e);
+      c.innerHTML = `<div class="alert alert-danger" style="margin-top:20px;">${I('alert-circle')} <span>Could not load this tab: ${esc(e.message)}</span></div>`;
     }
   }
 
@@ -119,7 +132,7 @@ window.FPH.settingsUI = (() => {
       <div class="alert alert-info" style="margin-bottom:20px;">
         ${I('info')}
         <div>Overall Status: <strong><span class="badge badge-${statusClass}">${FPH.utils.capitalize(v.status||'unverified')}</span></strong>
-        ${v.status!=='verified'?' — Complete both steps below to unlock all platform features.':' — Your identity is fully verified.'}</div>
+        ${v.status!=='verified'?' — Verification is optional. You can list properties and use every feature without it; a Verified badge just builds trust with tenants.':' — Your identity is fully verified.'}</div>
       </div>
 
       <div class="verify-steps">
@@ -242,6 +255,19 @@ window.FPH.settingsUI = (() => {
     } catch (e) { FPH.toast.error(e.message); }
   }
 
+  async function removeFaceData() {
+    if (!confirm('Remove your enrolled face data?')) return;
+    try {
+      await FPH.verification.deleteFace();
+      const u = FPH.auth.getUser() || {};
+      const v = u.verification || {};
+      FPH.storage.Session.patch({ user: { ...u, verification: { ...v, faceVerified: false, status: v.status === 'verified' ? 'pending' : v.status } } });
+      FPH.toast.success('Face data removed.');
+      FPH.dashboard.invalidate('settings');
+      showTab('verification');
+    } catch (e) { FPH.toast.error(e.message); }
+  }
+
   function confirmDelete() {
     const pwd = prompt('Enter your password to permanently delete your account:');
     if (!pwd) return;
@@ -251,5 +277,5 @@ window.FPH.settingsUI = (() => {
       .catch(e  => FPH.toast.error(e.message));
   }
 
-  return { render, showTab, saveProfile, changePassword, saveNotifications, confirmDelete };
+  return { render, showTab, saveProfile, changePassword, saveNotifications, removeFaceData, confirmDelete };
 })();

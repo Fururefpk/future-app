@@ -5,7 +5,49 @@ window.FPH.propertiesUI = (() => {
   const I   = n => FPH.icons?.get(n) || '';
   const esc = s => FPH.utils.escapeHtml(s);
 
+  // Servers behind Vercel reject request bodies over ~4.5 MB, so phone photos
+  // (3-8 MB each) are resized in the browser before upload.
+  const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+
+  async function _shrink(file, maxDim, quality) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (_) { return file; }
+  }
+
+  async function _prepareImages(files) {
+    if (files.length > 8) throw new Error('You can add up to 8 photos.');
+    let out = await Promise.all(files.map(f => _shrink(f, 1600, 0.8)));
+    let total = out.reduce((s, f) => s + f.size, 0);
+    if (total > MAX_TOTAL_BYTES) {
+      out = await Promise.all(files.map(f => _shrink(f, 1200, 0.65)));
+      total = out.reduce((s, f) => s + f.size, 0);
+    }
+    if (total > MAX_TOTAL_BYTES) {
+      throw new Error(`Your photos total ${(total / 1048576).toFixed(1)} MB. Please use fewer or smaller photos (limit about 4 MB per listing).`);
+    }
+    return out;
+  }
+
+  function _clearErrors() {
+    document.querySelectorAll('#propertyModal .form-error').forEach(e => { e.textContent = ''; e.classList.remove('visible'); });
+    document.querySelectorAll('#propertyModal .form-control.error').forEach(e => e.classList.remove('error'));
+  }
+
   function openCreateModal() {
+    _clearErrors();
+    const fi = document.getElementById('pm-images'); if (fi) fi.value = '';
     document.getElementById('pm-id').value          = '';
     document.getElementById('pm-name').value        = '';
     document.getElementById('pm-type').value        = 'apartment';
@@ -21,7 +63,10 @@ window.FPH.propertiesUI = (() => {
 
   async function openEditModal(id) {
     try {
-      const d = await FPH.properties.getById(id);
+      _clearErrors();
+      const fi = document.getElementById('pm-images'); if (fi) fi.value = '';
+      if (!id) { FPH.toast.error('Could not tell which listing to edit. Please refresh and try again.'); return; }
+      const d = await FPH.properties.getById(id, { fresh: true });
       const p = d?.data?.property || d?.data || {};
       document.getElementById('pm-id').value          = p._id || '';
       document.getElementById('pm-name').value        = p.name || '';
@@ -50,6 +95,7 @@ window.FPH.propertiesUI = (() => {
       description:  document.getElementById('pm-desc').value.trim(),
     };
 
+    _clearErrors();
     const { valid, errors } = FPH.validation.validate(payload, FPH.validation.schemas.property);
     if (!valid) {
       Object.entries(errors).forEach(([f, msg]) => {
@@ -61,16 +107,23 @@ window.FPH.propertiesUI = (() => {
       FPH.toast.error('Please fix the highlighted fields.'); return;
     }
 
-    const images = [...(document.getElementById('pm-images')?.files || [])];
-    const btn    = document.getElementById('propertySubmitBtn');
-    if (btn) { btn.disabled = true; btn.textContent = id ? 'Saving…' : 'Creating…'; }
+    const rawImages = [...(document.getElementById('pm-images')?.files || [])];
+    const btn       = document.getElementById('propertySubmitBtn');
+    if (btn) { btn.disabled = true; btn.textContent = rawImages.length ? 'Preparing photos…' : (id ? 'Saving…' : 'Publishing…'); }
 
     try {
-      if (id) await FPH.properties.update(id, payload, images);
-      else    await FPH.properties.create(payload, images);
-      FPH.toast.success(id ? 'Listing updated.' : 'Listing created. It is now pending admin approval.', id ? 'Updated' : 'Submitted');
+      const images = await _prepareImages(rawImages);
+      if (btn) btn.textContent = id ? 'Saving…' : 'Publishing…';
+      const res  = id ? await FPH.properties.update(id, payload, images)
+                      : await FPH.properties.create(payload, images);
+      const live = res?.data?.property?.status === 'approved';
+      FPH.toast.success(
+        id ? 'Listing updated.' : (live ? 'Your listing is live.' : 'Listing created. It is now pending admin approval.'),
+        id ? 'Updated' : (live ? 'Published' : 'Submitted'));
+      if (res?.data?.warning) FPH.toast.warning(res.data.warning);
       document.getElementById('propertyModal').classList.remove('active');
       FPH.dashboard.invalidate('listings');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('listings');
     } catch (e) { FPH.toast.error(e.message); }
     finally { if (btn) { btn.disabled = false; btn.textContent = 'Save Listing'; } }
@@ -82,6 +135,7 @@ window.FPH.propertiesUI = (() => {
       .then(() => {
         FPH.toast.success('Listing removed.');
         FPH.dashboard.invalidate('listings');
+        FPH.dashboard.invalidate('overview');
         FPH.dashboardUI.goTo('listings');
       })
       .catch(e => FPH.toast.error(e.message));

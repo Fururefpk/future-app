@@ -24,7 +24,8 @@ window.FPH.dashboardUIHelpers2 = (() => {
           ? `<button class="btn btn-primary btn-sm" data-action="FPH.chatUI.openNewModal">${I('plus')} New Inquiry</button>`
           : '')}
       ${items.length === 0
-        ? empty('message-square','No Inquiries','No inquiries yet.',
+        ? empty('message-square','No Inquiries',
+            isLandlordOrAdmin ? 'When a tenant messages you about one of your listings, the conversation will appear here.' : 'No inquiries yet.',
             !isLandlordOrAdmin
               ? `<button class="btn btn-primary" data-action="FPH.chatUI.openNewModal">${I('plus')} Send an Inquiry</button>`
               : '')
@@ -150,13 +151,14 @@ window.FPH.dashboardUIHelpers2 = (() => {
   /* ── Admin: Properties ─────────────────────────────────── */
   function renderAdminProperties(data) {
     const props = data?.data?.properties || [];
+    const total = data?.data?.total ?? props.length;
 
     return `
-      ${header('Pending Properties',`${props.length} listings awaiting review`)}
+      ${header('Property Listings',`${total} listings, newest first. Listings go live automatically; take down any that break the rules.`)}
       ${props.length === 0
-        ? empty('building','No Pending Listings','All property listings have been reviewed.')
+        ? empty('building','No Listings Yet','No properties have been added.')
         : `<div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Property</th><th>Landlord</th><th>City</th><th>Price</th><th>Submitted</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Property</th><th>Landlord</th><th>City</th><th>Price</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
             <tbody>${props.map(p => `<tr>
               <td><div style="font-weight:500;">${esc(p.name||'')}</div>
                   <div style="font-size:12px;color:var(--gray-500);">${esc(cap(p.propertyType||''))}</div></td>
@@ -164,10 +166,12 @@ window.FPH.dashboardUIHelpers2 = (() => {
                   <div style="font-size:11px;color:var(--gray-400);">${esc(p.landlord?.email||'')}</div></td>
               <td>${esc(p.city||'')}</td>
               <td style="font-weight:600;">${ghs(p.price)}</td>
+              <td>${badge(p.status)}</td>
               <td style="font-size:12px;color:var(--gray-400);">${dt(p.createdAt)}</td>
               <td><div class="table-actions">
-                <button class="btn btn-secondary btn-sm" data-action="FPH.adminUI.reviewProperty" data-value="${esc(p._id)}" data-name="approved">${I('check')} Approve</button>
-                <button class="btn btn-danger btn-sm" data-action="FPH.adminUI.reviewProperty" data-value="${esc(p._id)}" data-name="rejected">${I('x')} Reject</button>
+                ${p.status!=='approved' ? `<button class="btn btn-secondary btn-sm" data-action="FPH.adminUI.reviewProperty" data-value="${esc(p._id)}" data-name="approved">${I('check')} ${p.status==='rejected'?'Restore':'Approve'}</button>` : ''}
+                ${p.status!=='rejected' ? `<button class="btn btn-danger btn-sm" data-action="FPH.adminUI.reviewProperty" data-value="${esc(p._id)}" data-name="rejected">${I('x')} Take down</button>` : ''}
+                <button class="btn btn-ghost btn-sm" data-action="FPH.adminUI.removeProperty" data-value="${esc(p._id)}" data-name="${esc(p.name||'')}">Remove</button>
               </div></td>
             </tr>`).join('')}</tbody>
           </table></div>`}`;

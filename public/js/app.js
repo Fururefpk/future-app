@@ -50,22 +50,6 @@ window.FPH.app = (() => {
     window.addEventListener('fph:logout', showLanding);
   }
 
-  function showStartupError(error) {
-    console.error('Application startup failed:', error);
-    const dashboard = document.getElementById('dashboard');
-    const panel = document.getElementById('dashPanel');
-    if (dashboard) {
-      dashboard.classList.add('active');
-      dashboard.style.display = 'block';
-    }
-    if (panel) {
-      panel.innerHTML = `<div class="alert alert-danger">
-        ${I('alert-circle')} <span>We could not open your dashboard. Please return to sign in and try again.</span>
-        <a class="btn btn-outline btn-sm" style="margin-left:12px;" href="/">Back to sign in</a>
-      </div>`;
-    }
-  }
-
   function _injectIcons() {
     const map = {
       navBrandIcon:    'building',   authLogoIcon:    'building',
@@ -111,10 +95,7 @@ window.FPH.app = (() => {
 
     if (authOverlay) authOverlay.classList.add('active');
     if (header) header.classList.remove('visible');
-    if (dashboard) {
-      dashboard.classList.remove('active');
-      dashboard.style.display = 'none';
-    }
+    if (dashboard) dashboard.style.display = 'none';
 
     switchAuthTab('login');
   }
@@ -387,8 +368,8 @@ window.FPH.app = (() => {
       const d = await FPH.auth.register(payload);
       FPH.analytics.registerSuccess(payload.role);
       FPH.toast.success(d._demo
-        ? 'Account created (demo mode). Verify your identity from Settings.'
-        : 'Account created! Verify your Ghana Card and face from Settings.');
+        ? 'Account created (demo mode).'
+        : 'Account created! You can start right away. Identity verification is optional (Settings).');
       closeAuth();
       _afterLogin();
     } catch (e) { FPH.toast.error(e.message); }
@@ -438,10 +419,7 @@ window.FPH.app = (() => {
     document.getElementById('authOverlay')?.classList.remove('active');
     document.getElementById('header')?.classList.add('visible');
     const dashboard = document.getElementById('dashboard');
-    if (dashboard) {
-      dashboard.classList.add('active');
-      dashboard.style.display = 'block';
-    }
+    if (dashboard) dashboard.style.display = 'block';
 
     // Update header
     const nameEl   = document.getElementById('userName');
@@ -464,10 +442,6 @@ window.FPH.app = (() => {
     if (window.FPH?.notificationsUI?.init) FPH.notificationsUI.init();
     if (window.FPH?.analytics?.pageView) FPH.analytics.pageView('dashboard');
 
-    const v = user.verification;
-    if (!v || v.status !== 'verified') {
-      setTimeout(() => FPH.toast.info('Complete your identity verification from Settings to unlock all features.'), 1500);
-    }
   }
 
   /* ── Helpers ──────────────────────────────────────────── */
@@ -480,9 +454,7 @@ window.FPH.app = (() => {
   }
 
   /* ── Global namespace for HTML onclick ───────────────── */
-  document.addEventListener('DOMContentLoaded', () => {
-    init().catch(showStartupError);
-  });
+  document.addEventListener('DOMContentLoaded', init);
 
   return {
     init, showLanding, openAuth, closeAuth, switchAuthTab,

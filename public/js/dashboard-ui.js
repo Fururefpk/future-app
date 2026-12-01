@@ -119,6 +119,12 @@ window.FPH.dashboardUI = (() => {
     }
   }
 
+  // "Verify Now" / banner: open Settings directly on the Identity Verification tab
+  async function openVerification() {
+    await goTo('settings');
+    FPH.settingsUI.showTab('verification');
+  }
+
   function updateVerificationBadge() {
     const user = FPH.auth.getUser();
     const v    = user?.verification || {};
@@ -145,5 +151,5 @@ window.FPH.dashboardUI = (() => {
     if (overlay) overlay.style.display = 'none';
   }
 
-  return { renderShell, renderNav, setActiveNav, goTo, renderTab, updateVerificationBadge, openSidebar, closeSidebar };
+  return { renderShell, renderNav, setActiveNav, goTo, renderTab, openVerification, updateVerificationBadge, openSidebar, closeSidebar };
 })();

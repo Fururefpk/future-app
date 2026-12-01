@@ -41,9 +41,10 @@ window.FPH.dashboardUIHelpers = (() => {
     return `<span class="badge badge-${cls}">${esc(cap(status?.replace('_', ' ') || ''))}</span>`;
   }
 
-  function actionBtn(label, fnPath, type = 'outline') {
+  function actionBtn(label, fnPath, type = 'outline', value) {
     const fn = fnPath || 'FPH.dashboardUI.goTo';
-    return `<button class="btn btn-${type} btn-sm" data-action="${fn}">${label}</button>`;
+    const val = value !== undefined ? ` data-value="${esc(value)}"` : '';
+    return `<button class="btn btn-${type} btn-sm" data-action="${fn}"${val}>${label}</button>`;
   }
 
   function panelHeader(title, subtitle = '', actions = '') {
@@ -61,9 +62,9 @@ window.FPH.dashboardUIHelpers = (() => {
         <div class="banner-content">${I('info')} Your identity verification is under review. We will notify you within 24-48 hours.</div>
       </div>`;
     }
-    return `<div class="banner banner-warning">
-      <div class="banner-content">${I('alert-triangle')} Your identity is not yet verified. Some features are restricted until verification is complete.</div>
-      <button class="btn btn-warning btn-sm" data-action="FPH.dashboardUI.goTo" data-value="settings">Verify Now</button>
+    return `<div class="banner banner-info">
+      <div class="banner-content">${I('info')} Identity verification is optional. You can post and manage listings right now; verify to earn a Verified badge.</div>
+      <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.openVerification">Verify (optional)</button>
     </div>`;
   }
 
@@ -151,7 +152,7 @@ window.FPH.dashboardUIHelpers = (() => {
             <td><div style="font-weight:500;">${esc(t.property?.name||'Property')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(t.property?.city||'')}</div></td>
             <td>${statusBadge(t.status)}</td>
             <td style="color:var(--gray-500);font-size:13px;">${dt(t.createdAt)}</td>
-            <td>${t.status==='active'?actionBtn('Maintenance','FPH.dashboardUI.goTo'):''}
+            <td>${t.status==='active'?actionBtn('Maintenance','FPH.dashboardUI.goTo','outline','maintenance'):''}
             </td></tr>`).join('')}</tbody>
         </table></div></div>` : ''}`;
   }
@@ -191,11 +192,12 @@ window.FPH.dashboardUIHelpers = (() => {
               <td><div style="font-weight:500;">${esc(p.name||'')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(cap(p.propertyType||''))}</div></td>
               <td>${esc(p.city||'')}</td>
               <td>${ghs(p.price)}</td>
-              <td>${statusBadge(p.status)}</td>
+              <td>${p.status==='approved' ? '<span class="badge badge-success">Live</span>' : statusBadge(p.status)}
+                  ${p.status==='rejected' && p.rejectionReason ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">${esc(p.rejectionReason)}</div>` : ''}</td>
               <td style="color:var(--gray-500);font-size:13px;">${dt(p.createdAt)}</td>
               <td><div class="table-actions">
-                ${actionBtn('Edit',   'FPH.propertiesUI.openEditModal', 'outline')}
-                ${actionBtn('Delete', 'FPH.propertiesUI.confirmDelete', 'danger')}
+                <button class="btn btn-outline btn-sm" data-action="FPH.propertiesUI.openEditModal" data-value="${esc(p._id)}">Edit</button>
+                <button class="btn btn-danger btn-sm" data-action="FPH.propertiesUI.confirmDelete" data-value="${esc(p._id)}" data-name="${esc(p.name||'')}">Delete</button>
               </div></td>
             </tr>`).join('')}</tbody>
           </table></div>`}`;

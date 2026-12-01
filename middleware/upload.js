@@ -17,10 +17,14 @@ cloudinary.config({
 
 // ── Shared allowed formats ────────────────────────────────────────
 const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp'];
+const cloudinaryConfigured = () =>
+  !!(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 // ── Factory: build a multer instance for a given Cloudinary folder ─
-function makeUploader(folder, maxFiles = 1, allowedFormats = IMAGE_FORMATS) {
+// optional:true  => if photo storage is missing or fails, carry on WITHOUT the
+// photos (req.uploadWarning explains) instead of failing the whole request.
+function makeUploader(folder, maxFiles = 1, allowedFormats = IMAGE_FORMATS, { optional = false } = {}) {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_FILE_SIZE },
@@ -39,6 +43,11 @@ function makeUploader(folder, maxFiles = 1, allowedFormats = IMAGE_FORMATS) {
   const uploadToCloudinary = async (req, res, next) => {
     try {
       const files = req.files || (req.file ? [req.file] : []);
+      if (optional && files.length && !cloudinaryConfigured()) {
+        req.files = []; req.file = undefined;
+        req.uploadWarning = 'Photos were not saved because image storage is not set up yet. Your listing was saved without them.';
+        return next();
+      }
       await Promise.all(files.map(async (file, index) => {
         const publicId = `${folder}_${req.user?._id || 'anon'}_${Date.now()}_${index}`;
         const transformation = folder === 'properties'
@@ -62,18 +71,35 @@ function makeUploader(folder, maxFiles = 1, allowedFormats = IMAGE_FORMATS) {
       }));
       next();
     } catch (error) {
+      if (optional) {
+        console.error('Cloudinary upload failed:', error.message);
+        req.files = []; req.file = undefined;
+        req.uploadWarning = 'Photos could not be uploaded, so the listing was saved without them. You can add photos by editing the listing.';
+        return next();
+      }
       next(error);
     }
   };
 
+  // Turn multer problems (too big, too many, wrong type) into a clear 400 the UI can show
+  const handleMulter = (mw) => (req, res, next) => mw(req, res, (e) => {
+    if (!e) return next();
+    const message =
+      e.code === 'LIMIT_FILE_SIZE'       ? `Each photo must be ${MAX_FILE_SIZE / 1024 / 1024} MB or smaller.` :
+      e.code === 'LIMIT_FILE_COUNT'      ? `Too many photos — the limit is ${maxFiles}.` :
+      e.code === 'LIMIT_UNEXPECTED_FILE' ? `Too many photos — the limit is ${maxFiles}.` :
+      e.message || 'Upload failed';
+    res.status(400).json({ success: false, message });
+  });
+
   return {
-    array: (field, count = maxFiles) => [upload.array(field, count), uploadToCloudinary],
-    single: (field) => [upload.single(field), uploadToCloudinary],
+    array: (field, count = maxFiles) => [handleMulter(upload.array(field, count)), uploadToCloudinary],
+    single: (field) => [handleMulter(upload.single(field)), uploadToCloudinary],
   };
 }
 
 // ── Specialised uploaders ─────────────────────────────────────────
-const propertyUploader  = makeUploader('properties', 8);   // up to 8 property images
+const propertyUploader  = makeUploader('properties', 8, IMAGE_FORMATS, { optional: true }); // up to 8 property images
 const ghanaCardUploader = makeUploader('ghana-cards', 2);  // front + back
 const avatarUploader    = makeUploader('avatars', 1);
 

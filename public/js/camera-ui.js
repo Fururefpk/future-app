@@ -31,6 +31,7 @@ window.FPH.cameraUI = (() => {
             close();
             FPH.dashboardUI.updateVerificationBadge();
             FPH.dashboard.invalidate('settings');
+            if (_mode === 'enroll') FPH.verificationUI?.refresh?.();
             if (_mode === 'auth') FPH.app._afterLogin?.() || FPH.app.showLanding?.();
           }
         }

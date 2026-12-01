@@ -18,20 +18,6 @@
 </head>
 <body>
 
-<script>
-// Keep this guard independent of the application bundle. It prevents a blank
-// dashboard if a visitor opens this protected page without a valid session.
-(function () {
-  try {
-    const session = JSON.parse(localStorage.getItem('fph_session') || 'null');
-    if (!session?.accessToken || !session?.user) window.location.replace('/');
-  } catch (_) {
-    localStorage.removeItem('fph_session');
-    window.location.replace('/');
-  }
-})();
-</script>
-
 <!-- HEADER (authenticated) -->
 <header id="header" class="visible">
   <div class="header-inner">
@@ -63,7 +49,7 @@
 </header>
 
 <!-- DASHBOARD -->
-<div id="dashboard" aria-busy="true">
+<div id="dashboard" style="display:block;">
   <div class="dash-layout">
     <!-- Sidebar overlay for mobile -->
     <div id="sidebarOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:299;" data-action="FPH.dashboardUI.closeSidebar"></div>
@@ -462,25 +448,37 @@ if ('serviceWorker' in navigator) {
 function resolveActionPath(path) {
   return path.split('.').reduce((obj, key) => (obj && obj[key] !== undefined ? obj[key] : undefined), window);
 }
-function openAuth(tab)    { if (window.FPH?.app?.openAuth) window.FPH.app.openAuth(tab); }
-function switchAuthTab(t) { if (window.FPH?.app?.switchAuthTab) window.FPH.app.switchAuthTab(t); }
-function handleLogin()    { if (window.FPH?.app?.handleLogin) return window.FPH.app.handleLogin(); }
-function handleRegister() { if (window.FPH?.app?.handleRegister) return window.FPH.app.handleRegister(); }
-function handleLogout()   { if (window.FPH?.app?.handleLogout) return window.FPH.app.handleLogout(); }
-function handlePasskeyLogin()  { if (window.FPH?.app?.handlePasskeyLogin) return window.FPH.app.handlePasskeyLogin(); }
-function handleSocialLogin(p)  { if (window.FPH?.socialLogin?.redirect) return window.FPH.socialLogin.redirect(p); }
-function openFaceAuth()        { if (window.FPH?.cameraUI) window.FPH.cameraUI.open('auth'); }
-function openSettings()        { if (window.FPH?.dashboardUI) window.FPH.dashboardUI.goTo('settings'); }
-function closeFaceModal()      { if (window.FPH?.cameraUI) window.FPH.cameraUI.close(); }
-function captureFace()         { if (window.FPH?.cameraUI) window.FPH.cameraUI.capture(); }
-function closeModal(id)        { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
+function openAuth(tab)    { FPH.app.openAuth(tab); }
+function switchAuthTab(t) { FPH.app.switchAuthTab(t); }
+function handleLogin()    { FPH.app.handleLogin(); }
+function handleRegister() { FPH.app.handleRegister(); }
+function handleLogout()   { FPH.app.handleLogout(); }
+function handlePasskeyLogin()  { FPH.app.handlePasskeyLogin(); }
+function handleSocialLogin(p)  { FPH.socialLogin.redirect(p); }
+function openFaceAuth()        { if(FPH.cameraUI) FPH.cameraUI.open('auth'); }
+function openSettings()        { if(FPH.dashboardUI) FPH.dashboardUI.goTo('settings'); }
+function closeFaceModal()      { if(FPH.cameraUI) FPH.cameraUI.close(); }
+function captureFace()         { if(FPH.cameraUI) FPH.cameraUI.capture(); }
+function closeModal(id)        { document.getElementById(id)?.classList.remove('active'); }
+
+// Accepts "FPH.x.y" and also "FPH.x.y('id','approved')" (inline string args),
+// which several tables (tenancies, rent) use.
+function parseAction(str) {
+  const m = /^([\w$.]+)\(([\s\S]*)\)$/.exec(String(str).trim());
+  if (!m) return { path: String(str).trim(), inline: [] };
+  const inline = [];
+  m[2].replace(/'([^']*)'|"([^"]*)"/g, (_, a, b) => { inline.push(a !== undefined ? a : b); return ''; });
+  return { path: m[1], inline };
+}
 
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-action]');
   if (!trigger) return;
-  const fn = resolveActionPath(trigger.dataset.action);
-  if (typeof fn !== 'function') return;
-  const args = [];
+  const { path, inline } = parseAction(trigger.dataset.action);
+  const fn = resolveActionPath(path);
+  if (typeof fn !== 'function') { console.warn('[FPH] No handler for action:', trigger.dataset.action); return; }
+  if (trigger.tagName === 'A') event.preventDefault();
+  const args = [...inline];
   if (trigger.dataset.value !== undefined) args.push(trigger.dataset.value);
   if (trigger.dataset.id !== undefined) args.push(trigger.dataset.id);
   if (trigger.dataset.name !== undefined) args.push(trigger.dataset.name);
@@ -497,7 +495,10 @@ document.addEventListener('change', (event) => {
   if (!trigger) return;
   const fn = resolveActionPath(trigger.dataset.actionChange);
   if (typeof fn !== 'function') return;
-  const args = [event.target.value];
+  // data-value (e.g. a record id) goes first, then the selected value
+  const args = [];
+  if (trigger.dataset.value !== undefined) args.push(trigger.dataset.value);
+  args.push(event.target.value);
   if (trigger.dataset.requiresElement === 'true') {
     fn(trigger, ...args);
   } else {

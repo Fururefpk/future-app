@@ -22,7 +22,8 @@ window.FPH.adminUI = (() => {
     } catch (e) { FPH.toast.error(e.message); }
   }
 
-  async function toggleUser(id, activate) {
+  async function toggleUser(id, activateRaw) {
+    const activate = activateRaw === true || activateRaw === 'true';   // data-name arrives as a string
     const reason = !activate ? (prompt('Reason for suspension (optional, will be emailed to user):') ?? null) : '';
     if (!activate && reason === null) return;
     try {
@@ -41,6 +42,16 @@ window.FPH.adminUI = (() => {
       FPH.toast.success('User role updated.');
       FPH.dashboard.invalidate('users');
       FPH.dashboardUI.goTo('users');
+    } catch (e) { FPH.toast.error(e.message); }
+  }
+
+  async function removeProperty(id, name) {
+    if (!confirm(`Permanently remove "${name || 'this listing'}"? It will disappear for everyone.`)) return;
+    try {
+      await FPH.admin.removeProperty(id);
+      FPH.toast.success('Listing removed.');
+      FPH.dashboard.invalidate('properties');
+      FPH.dashboardUI.goTo('properties');
     } catch (e) { FPH.toast.error(e.message); }
   }
 
@@ -77,5 +88,5 @@ window.FPH.adminUI = (() => {
     } catch (e) { FPH.toast.error(e.message); }
   }
 
-  return { reviewProperty, toggleUser, changeRole, searchUsers, filterUsers, reviewVerification, override };
+  return { reviewProperty, removeProperty, toggleUser, changeRole, searchUsers, filterUsers, reviewVerification, override };
 })();
