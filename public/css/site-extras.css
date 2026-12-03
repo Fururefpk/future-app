@@ -107,6 +107,8 @@
 .overview-property-details p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .overview-property-photos { display: flex; flex-wrap: wrap; gap: 8px; }
 .overview-property-photos img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: var(--radius); }
+.overview-landlord-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); margin-top: var(--sp-6); }
+.overview-landlord-grid .card { min-width: 0; }
 .overview-detail-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .overview-detail-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 12px; border-radius: var(--radius); background: var(--gray-50); }
 .overview-detail-list span, .overview-detail-empty { color: var(--gray-500); font-size: var(--text-sm); }
@@ -118,6 +120,7 @@
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .type-grid { grid-template-columns: repeat(2, 1fr); }
+  .overview-landlord-grid { grid-template-columns: 1fr; }
   .steps-grid, .trust-grid { grid-template-columns: 1fr; }
   .nav-links { display: none; }
   .hero-search { flex-direction: column; }

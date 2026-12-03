@@ -165,8 +165,8 @@ describe('admin overview actions', () => {
         formatDate: String,
         formatGHS: value => `GH₵ ${value}`,
       },
-      api: {
-        get: jest.fn().mockResolvedValue({ data: { property: {
+      properties: {
+        getById: jest.fn().mockResolvedValue({ data: { property: {
           _id: 'property-1',
           name: 'Pending <home>',
           status: 'pending',
@@ -186,11 +186,12 @@ describe('admin overview actions', () => {
     };
     const window = { FPH };
     const document = { getElementById: id => elements[id] || null };
+    vm.runInNewContext(readSource('properties-ui.js'), { window, FPH, document });
     vm.runInNewContext(readSource('admin-ui.js'), { window, FPH, document });
 
     await FPH.adminUI.viewPropertyDetails('property-1');
 
-    expect(FPH.api.get).toHaveBeenCalledWith('/properties/property-1');
+    expect(FPH.properties.getById).toHaveBeenCalledWith('property-1', { fresh: true });
     expect(title.textContent).toBe('Pending <home>');
     expect(body.innerHTML).toContain('Status</dt><dd>pending');
     expect(body.innerHTML).toContain('src="https://images.example.test/home.jpg"');

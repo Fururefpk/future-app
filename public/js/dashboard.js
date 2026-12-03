@@ -59,16 +59,35 @@ window.FPH.dashboard = (() => {
         case 'overview':
           if (_role==='admin') {
             data = await FPH.admin.getDashboard();
+          } else if (_role === 'landlord') {
+            const results = await Promise.allSettled([
+              FPH.tenancies.getMine({limit:5}),
+              FPH.tenancies.getMine({status:'active',limit:1}),
+              FPH.tenancies.getMine({status:'pending',limit:5}),
+              FPH.rent.getAll({limit:5}),
+              FPH.rent.getAll({status:'unpaid',limit:1}),
+              FPH.rent.getAll({status:'overdue',limit:1}),
+              FPH.properties.getMyListings(),
+              FPH.chat.getAll({limit:5}),
+            ]);
+            data = {
+              tenancies: results[0].status==='fulfilled' ? results[0].value : null,
+              activeTenancies: results[1].status==='fulfilled' ? results[1].value : null,
+              pendingTenancies: results[2].status==='fulfilled' ? results[2].value : null,
+              invoices: results[3].status==='fulfilled' ? results[3].value : null,
+              unpaidInvoices: results[4].status==='fulfilled' ? results[4].value : null,
+              overdueInvoices: results[5].status==='fulfilled' ? results[5].value : null,
+              listings: results[6].status==='fulfilled' ? results[6].value : null,
+              messages: results[7].status==='fulfilled' ? results[7].value : null,
+            };
           } else {
             const results = await Promise.allSettled([
               FPH.tenancies.getMine({limit:5}),
               FPH.rent.myInvoices({limit:5}),
-              _role==='landlord' ? FPH.properties.getMyListings() : Promise.resolve(null),
             ]);
             data = {
               tenancies: results[0].status==='fulfilled' ? results[0].value : null,
               invoices:  results[1].status==='fulfilled' ? results[1].value : null,
-              listings:  results[2].status==='fulfilled' ? results[2].value : null,
             };
           }
           break;
@@ -78,7 +97,7 @@ window.FPH.dashboard = (() => {
             ? await FPH.tenancies.getAll({ limit: 50 })
             : await FPH.tenancies.getMine();
           break;
-        case 'rent':        data = await FPH.rent.myInvoices(); break;
+        case 'rent':        data = _role === 'landlord' ? await FPH.rent.getAll() : await FPH.rent.myInvoices(); break;
         case 'inquiries':   data = await FPH.chat.getAll(); break;
         case 'users':       data = await FPH.admin.getUsers(); break;
         case 'properties': {

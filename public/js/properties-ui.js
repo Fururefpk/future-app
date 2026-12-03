@@ -61,6 +61,49 @@ window.FPH.propertiesUI = (() => {
     document.getElementById('propertyModal').classList.add('active');
   }
 
+  async function viewDetails(id) {
+    const modal = document.getElementById('propertyDetailModal');
+    const title = document.getElementById('propDetailTitle');
+    const body = document.getElementById('propDetailBody');
+    if (!modal || !title || !body) {
+      FPH.toast.error('Property details are unavailable on this page.');
+      return;
+    }
+
+    modal.classList.add('active');
+    title.textContent = 'Property Details';
+    body.innerHTML = '<div class="loading-center"><div class="loading-spinner"></div><span>Loading property details…</span></div>';
+    try {
+      const response = await FPH.properties.getById(id, { fresh: true });
+      const property = response?.data?.property;
+      if (!property) throw new Error('Property details were not returned.');
+      const photos = (Array.isArray(property.images) ? property.images : [])
+        .map(image => image?.url)
+        .filter(url => typeof url === 'string' && /^https?:\/\//i.test(url));
+      const landlord = property.landlord || {};
+      title.textContent = property.name || 'Property Details';
+      body.innerHTML = `
+        <div class="overview-property-details">
+          ${photos.length
+            ? `<div class="overview-property-photos">${photos.map((url, index) =>
+                `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${esc(`${property.name || 'Property'} photo ${index + 1}`)}" loading="eager"></a>`
+              ).join('')}</div>`
+            : '<p class="overview-detail-empty">No photos uploaded.</p>'}
+          <dl>
+            <dt>Status</dt><dd>${esc(property.status || 'unknown')}</dd>
+            <dt>Type</dt><dd>${esc(property.propertyType || '—')}</dd>
+            <dt>Location</dt><dd>${esc([property.address, property.city].filter(Boolean).join(', ') || '—')}</dd>
+            <dt>Rent</dt><dd>${esc(FPH.utils.formatGHS(property.price))} / month</dd>
+            <dt>Landlord</dt><dd>${esc(`${landlord.firstName || ''} ${landlord.lastName || ''}`.trim() || '—')}</dd>
+            <dt>Landlord email</dt><dd>${esc(landlord.email || '—')}</dd>
+          </dl>
+          ${property.description ? `<section><h4>Description</h4><p>${esc(property.description)}</p></section>` : ''}
+        </div>`;
+    } catch (error) {
+      body.innerHTML = `<div class="alert alert-danger">${esc(error.message || 'Could not load property details.')}</div>`;
+    }
+  }
+
   async function openEditModal(id) {
     try {
       _clearErrors();
@@ -141,5 +184,5 @@ window.FPH.propertiesUI = (() => {
       .catch(e => FPH.toast.error(e.message));
   }
 
-  return { openCreateModal, openEditModal, submit, confirmDelete };
+  return { openCreateModal, viewDetails, openEditModal, submit, confirmDelete };
 })();
