@@ -71,6 +71,37 @@ describe('admin overview actions', () => {
     expect(FPH.tenancies.getAll).toHaveBeenCalledWith({ limit: 50 });
   });
 
+  it('loads listing and identity queues together in the admin approvals center', async () => {
+    const listingResponse = { data: { properties: [{ _id: 'property-1' }], counts: { pending: 1 } } };
+    const verificationResponse = { data: { users: [{ _id: 'user-1' }] } };
+    const settingsResponse = { data: { settings: { requireListingApproval: true } } };
+    const FPH = {
+      auth: { getUser: () => ({ role: 'admin' }) },
+      settings: { getDashTab: () => 'overview' },
+      storage: {
+        Cache: { get: () => null, set: jest.fn(), del: jest.fn() },
+        Session: { isDemo: false },
+      },
+      admin: {
+        getAllProperties: jest.fn().mockResolvedValue(listingResponse),
+        getPendingVerifications: jest.fn().mockResolvedValue(verificationResponse),
+        getSettings: jest.fn().mockResolvedValue(settingsResponse),
+      },
+    };
+    const window = { FPH };
+    vm.runInNewContext(readSource('dashboard.js'), { window, FPH });
+
+    await FPH.dashboard.init();
+    expect(FPH.dashboard.getTabs()).toContain('approvals');
+    const data = await FPH.dashboard.loadTabData('approvals');
+
+    expect(FPH.admin.getAllProperties).toHaveBeenCalledWith({ status: 'pending', limit: 50 });
+    expect(FPH.admin.getPendingVerifications).toHaveBeenCalled();
+    expect(data.listings.data.properties).toEqual(listingResponse.data.properties);
+    expect(data.listings.data.settings.requireListingApproval).toBe(true);
+    expect(data.verifications).toBe(verificationResponse);
+  });
+
   it('opens a populated user-detail modal from recent registrations', async () => {
     const modal = { classList: { add: jest.fn() } };
     const title = { textContent: '' };

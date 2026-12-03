@@ -110,6 +110,10 @@
 .overview-detail-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .overview-detail-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 12px; border-radius: var(--radius); background: var(--gray-50); }
 .overview-detail-list span, .overview-detail-empty { color: var(--gray-500); font-size: var(--text-sm); }
+.approval-center-stats { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: var(--sp-8); }
+.approval-center-queue { margin: var(--sp-8) 0; }
+.approval-center-messages .card-body { color: var(--gray-600); line-height: 1.6; }
+.approval-center-messages .card-body p { margin: 0; }
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 900px) {

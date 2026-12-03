@@ -26,17 +26,24 @@ window.FPH.dashboardUIHelpers2 = (() => {
     const items = data?.data?.inquiries || [];
     const role  = FPH.dashboard.getRole();
     const isLandlordOrAdmin = role==='landlord'||role==='admin';
+    const description = role === 'admin'
+      ? 'Conversations you participate in'
+      : 'Private property conversations between tenants and landlords';
 
     return `
-      ${header('Inquiries','Messages and property inquiries',
+      ${header('Messages', description,
         !isLandlordOrAdmin
-          ? `<button class="btn btn-primary btn-sm" data-action="FPH.chatUI.openNewModal">${I('plus')} New Inquiry</button>`
+          ? `<button class="btn btn-primary btn-sm" data-action="FPH.chatUI.openNewModal">${I('plus')} Message a landlord</button>`
           : '')}
       ${items.length === 0
-        ? empty('message-square','No Inquiries',
-            isLandlordOrAdmin ? 'When a tenant messages you about one of your listings, the conversation will appear here.' : 'No inquiries yet.',
+        ? empty('message-square','No Conversations',
+            role === 'admin'
+              ? 'Only conversations where you are a participant appear here.'
+              : isLandlordOrAdmin
+                ? 'When a tenant messages you about one of your listings, the conversation will appear here.'
+                : 'Start a conversation from a property listing or send a new message.',
             !isLandlordOrAdmin
-              ? `<button class="btn btn-primary" data-action="FPH.chatUI.openNewModal">${I('plus')} Send an Inquiry</button>`
+              ? `<button class="btn btn-primary" data-action="FPH.chatUI.openNewModal">${I('plus')} Message a landlord</button>`
               : '')
         : `<div class="table-wrap"><table class="data-table">
             <thead><tr><th>Subject</th><th>Property</th><th>${isLandlordOrAdmin?'From':'To'}</th><th>Status</th><th>Last Activity</th><th>Actions</th></tr></thead>
@@ -277,6 +284,31 @@ window.FPH.dashboardUIHelpers2 = (() => {
           </table></div>`}`;
   }
 
+  function renderApprovalCenter(data) {
+    const listingData = data?.listings;
+    const pendingListings = listingData?.data?.counts?.pending || 0;
+    const pendingVerifications = data?.verifications?.data?.users?.length || 0;
+
+    return `
+      ${header('Approvals Center', 'Review landlord listings and identity submissions from one place.')}
+      <div class="stats-grid approval-center-stats">
+        ${FPH.dashboardUIHelpers.statCard('building', 'Listings waiting', pendingListings, 'Landlord details and photos', 'green', 'FPH.adminUI.filterProperties', 'pending')}
+        ${FPH.dashboardUIHelpers.statCard('shield', 'Identity checks', pendingVerifications, 'Pending verification submissions', 'amber', 'FPH.dashboardUI.goTo', 'verifications')}
+      </div>
+      <section class="approval-center-queue" aria-label="Landlord listing approvals">
+        ${renderAdminProperties(listingData)}
+      </section>
+      <section class="approval-center-queue" aria-label="Identity verification approvals">
+        ${renderVerifications(data?.verifications)}
+      </section>
+      <section class="card approval-center-messages" aria-labelledby="approvalCenterMessagesHeading">
+        <div class="card-header"><h3 id="approvalCenterMessagesHeading">Landlord-tenant conversations</h3></div>
+        <div class="card-body">
+          <p>Landlords and tenants can message each other from the Messages tab. Conversations are private to their participants; admins can only access threads they participate in.</p>
+        </div>
+      </section>`;
+  }
+
   /* ── Admin: Audit Log ──────────────────────────────────── */
   function renderAuditLog(data) {
     const logs  = data?.data?.logs  || [];
@@ -298,5 +330,5 @@ window.FPH.dashboardUIHelpers2 = (() => {
           </table></div>`}`;
   }
 
-  return { renderInquiries, renderMaintenance, renderUsers, renderAdminProperties, renderVerifications, renderAuditLog };
+  return { renderInquiries, renderMaintenance, renderUsers, renderAdminProperties, renderVerifications, renderApprovalCenter, renderAuditLog };
 })();

@@ -5,7 +5,7 @@ window.FPH.dashboardUI = (() => {
   const I = name => FPH.icons?.get(name) || '';
 
   const TAB_ICONS = {
-    overview: 'dashboard', listings: 'building', tenancies: 'list',
+    overview: 'dashboard', approvals: 'check-circle', listings: 'building', tenancies: 'list',
     rent: 'receipt', maintenance: 'tool', inquiries: 'message-square',
     settings: 'settings', properties: 'building', users: 'users',
     verifications: 'shield', audit: 'clipboard',
@@ -13,9 +13,9 @@ window.FPH.dashboardUI = (() => {
 
   const TAB_LABELS = {
     overview: 'Overview', listings: 'My Listings', tenancies: 'Tenancies',
-    rent: 'Rent & Invoices', maintenance: 'Maintenance', inquiries: 'Inquiries',
+    rent: 'Rent & Invoices', maintenance: 'Maintenance', inquiries: 'Messages',
     settings: 'Settings', properties: 'Listings & approvals', users: 'Users',
-    verifications: 'Verifications', audit: 'Audit Log',
+    approvals: 'Approvals Center', verifications: 'Identity verification', audit: 'Audit Log',
   };
 
   /* ── Shell ─────────────────────────────────────────────── */
@@ -43,7 +43,7 @@ window.FPH.dashboardUI = (() => {
 
     let html = '';
     if (hasSectionLabels) {
-      const platformTabs = mainTabs.filter(t => ['overview','properties','users','verifications','audit'].includes(t));
+      const platformTabs = mainTabs.filter(t => ['overview','approvals','properties','users','verifications','audit'].includes(t));
       const otherTabs    = mainTabs.filter(t => !platformTabs.includes(t) && t !== 'settings');
       if (platformTabs.length) {
         html += `<div class="dash-nav-section"><div class="dash-nav-label">Platform</div>${platformTabs.map(t => _navItem(t, cur)).join('')}</div>`;
@@ -109,6 +109,7 @@ window.FPH.dashboardUI = (() => {
         case 'maintenance':  panel.innerHTML = FPH.dashboardUIHelpers2.renderMaintenance(data);     break;
         case 'users':        panel.innerHTML = FPH.dashboardUIHelpers2.renderUsers(data);           break;
         case 'properties':   panel.innerHTML = FPH.dashboardUIHelpers2.renderAdminProperties(data); break;
+        case 'approvals':    panel.innerHTML = FPH.dashboardUIHelpers2.renderApprovalCenter(data); break;
         case 'verifications':panel.innerHTML = FPH.dashboardUIHelpers2.renderVerifications(data);   break;
         case 'audit':        panel.innerHTML = FPH.dashboardUIHelpers2.renderAuditLog(data);        break;
         case 'settings':     FPH.settingsUI.render(panel);                                          return;

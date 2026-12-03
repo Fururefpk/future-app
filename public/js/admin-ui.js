@@ -33,13 +33,15 @@ window.FPH.adminUI = (() => {
   }
 
   async function setApprovalMode(mode) {
+    const returnTab = FPH.dashboard.getCurrentTab() === 'approvals' ? 'approvals' : 'properties';
     const required = mode === 'review';
     try {
       const r = await FPH.admin.updateSettings({ requireListingApproval: required });
       FPH.toast.success(r?.data?.message || 'Saved.');
       _propFilter = null;
       FPH.dashboard.invalidate('properties');
-      FPH.dashboardUI.goTo('properties');
+      FPH.dashboard.invalidate('approvals');
+      FPH.dashboardUI.goTo(returnTab);
     } catch (e) { FPH.toast.error(e.message); }
   }
 
@@ -51,25 +53,29 @@ window.FPH.adminUI = (() => {
 
   async function approveAll() {
     if (!confirm('Approve every listing that is waiting for review?')) return;
+    const returnTab = FPH.dashboard.getCurrentTab() === 'approvals' ? 'approvals' : 'properties';
     try {
       const r = await FPH.admin.approveAllPending();
       FPH.toast.success(r?.data?.message || 'Approved.');
       _propFilter = 'all';
       FPH.dashboard.invalidate('properties');
       FPH.dashboard.invalidate('overview');
-      FPH.dashboardUI.goTo('properties');
+      FPH.dashboard.invalidate('approvals');
+      FPH.dashboardUI.goTo(returnTab);
     } catch (e) { FPH.toast.error(e.message); }
   }
 
   async function reviewProperty(id, decision) {
     const reason = decision === 'rejected' ? prompt('Reason for rejection (will be emailed to the landlord):') : null;
     if (decision === 'rejected' && reason === null) return;
+    const returnTab = FPH.dashboard.getCurrentTab() === 'approvals' ? 'approvals' : 'properties';
     try {
       await FPH.admin.reviewProperty(id, decision, reason || '');
       FPH.toast.success(`Property ${decision}.`, decision === 'approved' ? 'Approved' : 'Rejected');
       FPH.dashboard.invalidate('properties');
       FPH.dashboard.invalidate('overview');
-      await FPH.dashboardUI.goTo('properties');
+      FPH.dashboard.invalidate('approvals');
+      await FPH.dashboardUI.goTo(returnTab);
     } catch (e) { FPH.toast.error(e.message); }
   }
 
@@ -213,23 +219,27 @@ window.FPH.adminUI = (() => {
   async function reviewVerification(userId, decision) {
     const reason = decision === 'rejected' ? prompt('Reason for rejection:') : null;
     if (decision === 'rejected' && reason === null) return;
+    const returnTab = FPH.dashboard.getCurrentTab() === 'approvals' ? 'approvals' : 'verifications';
     try {
       await FPH.admin.reviewVerification(userId, decision, reason || '');
       FPH.toast.success(`Verification ${decision}.`);
       FPH.dashboard.invalidate('verifications');
       FPH.dashboard.invalidate('overview');
-      FPH.dashboardUI.goTo('verifications');
+      FPH.dashboard.invalidate('approvals');
+      FPH.dashboardUI.goTo(returnTab);
     } catch (e) { FPH.toast.error(e.message); }
   }
 
   async function override(userId) {
     const reason = prompt('Reason for manual verification override:');
     if (!reason) { FPH.toast.error('A reason is required for admin override.'); return; }
+    const returnTab = FPH.dashboard.getCurrentTab() === 'approvals' ? 'approvals' : 'verifications';
     try {
       await FPH.admin.overrideVerification(userId, reason);
       FPH.toast.success('User manually verified.');
       FPH.dashboard.invalidate('verifications');
-      FPH.dashboardUI.goTo('verifications');
+      FPH.dashboard.invalidate('approvals');
+      FPH.dashboardUI.goTo(returnTab);
     } catch (e) { FPH.toast.error(e.message); }
   }
 

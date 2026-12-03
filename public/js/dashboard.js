@@ -8,18 +8,18 @@ window.FPH.dashboard = (() => {
   const TABS = {
     tenant:   ['overview','tenancies','rent','maintenance','inquiries','settings'],
     landlord: ['overview','listings','tenancies','rent','maintenance','inquiries','settings'],
-    admin:    ['overview','properties','users','verifications','tenancies','rent','inquiries','audit','settings'],
+    admin:    ['overview','approvals','properties','users','verifications','tenancies','rent','inquiries','audit','settings'],
   };
 
   const TAB_LABELS = {
     overview:'Overview', listings:'My Listings', tenancies:'Tenancies',
-    rent:'Rent & Invoices', maintenance:'Maintenance', inquiries:'Inquiries',
+    rent:'Rent & Invoices', maintenance:'Maintenance', inquiries:'Messages',
     settings:'Settings', properties:'Listings & approvals', users:'Users',
-    verifications:'Verifications', audit:'Audit Log',
+    approvals:'Approvals Center', verifications:'Identity verification', audit:'Audit Log',
   };
 
   const TAB_ICONS = {
-    overview:'dashboard', listings:'building', tenancies:'list',
+    overview:'dashboard', approvals:'check-circle', listings:'building', tenancies:'list',
     rent:'receipt', maintenance:'tool', inquiries:'message-square',
     settings:'settings', properties:'building', users:'users',
     verifications:'shield', audit:'clipboard',
@@ -90,6 +90,27 @@ window.FPH.dashboard = (() => {
           if (filter !== 'all') params.status = filter;
           const list = await FPH.admin.getAllProperties(params);
           data = { ...list, data: { ...list.data, filter, settings: { requireListingApproval: requireApproval } } };
+          break;
+        }
+        case 'approvals': {
+          const [list, verifications, settings] = await Promise.all([
+            FPH.admin.getAllProperties({ status: 'pending', limit: 50 }),
+            FPH.admin.getPendingVerifications(),
+            FPH.admin.getSettings(),
+          ]);
+          data = {
+            listings: {
+              ...list,
+              data: {
+                ...(list.data || {}),
+                filter: 'pending',
+                settings: {
+                  requireListingApproval: !!settings?.data?.settings?.requireListingApproval,
+                },
+              },
+            },
+            verifications,
+          };
           break;
         }
         case 'verifications': data = await FPH.admin.getPendingVerifications(); break;
