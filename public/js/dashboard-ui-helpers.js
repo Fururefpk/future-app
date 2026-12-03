@@ -10,15 +10,20 @@ window.FPH.dashboardUIHelpers = (() => {
   const cap = s  => FPH.utils.capitalize(s);
 
   /* ── Shared components ─────────────────────────────────── */
-  function statCard(icon, label, value, sub, color = 'blue') {
-    return `<div class="stat-card">
+  function statCard(icon, label, value, sub, color = 'blue', action = '', actionValue = '') {
+    const tag = action ? 'button' : 'div';
+    const actionAttrs = action
+      ? ` type="button" data-action="${esc(action)}" data-value="${esc(actionValue)}" aria-label="${esc(`${label}: ${value}. View details`)}"`
+      : '';
+    return `<${tag} class="stat-card${action ? ' stat-card-clickable' : ''}"${actionAttrs}>
       <div class="stat-icon-wrap ${color}">${I(icon)}</div>
       <div class="stat-content">
         <div class="stat-value">${esc(String(value))}</div>
         <div class="stat-label">${esc(label)}</div>
         ${sub ? `<div class="stat-change">${esc(sub)}</div>` : ''}
+        ${action ? `<div class="stat-action-label">View details ${I('arrow-right')}</div>` : ''}
       </div>
-    </div>`;
+    </${tag}>`;
   }
 
   function emptyState(icon, title, desc, action = '') {
@@ -87,10 +92,10 @@ window.FPH.dashboardUIHelpers = (() => {
     return `
       ${panelHeader('Platform Overview', 'Real-time statistics and recent activity')}
       <div class="stats-grid">
-        ${statCard('users',    'Total Users',      s.users?.total || 0,        `${s.users?.landlords||0} landlords, ${s.users?.tenants||0} tenants`, 'blue')}
-        ${statCard('building', 'Total Properties', s.properties?.total || 0,   `${s.properties?.pending||0} pending review`, 'green')}
-        ${statCard('list',     'Active Tenancies', s.tenancies?.active || 0,   `${s.tenancies?.total||0} total`, 'amber')}
-        ${statCard('shield',   'Pending Verif.',   s.verifications?.pending||0,'awaiting review', 'red')}
+        ${statCard('users',    'Total Users',      s.users?.total || 0,        `${s.users?.landlords||0} landlords, ${s.users?.tenants||0} tenants`, 'blue', 'FPH.dashboardUI.goTo', 'users')}
+        ${statCard('building', 'Total Properties', s.properties?.total || 0,   `${s.properties?.pending||0} pending review`, 'green', 'FPH.adminUI.filterProperties', 'all')}
+        ${statCard('list',     'Active Tenancies', s.tenancies?.active || 0,   `${s.tenancies?.total||0} total`, 'amber', 'FPH.dashboardUI.goTo', 'tenancies')}
+        ${statCard('shield',   'Pending Verif.',   s.verifications?.pending||0,'awaiting review', 'red', 'FPH.dashboardUI.goTo', 'verifications')}
       </div>
       ${pending ? `<div class="banner banner-warning" role="status">
         <div class="banner-content">${I('clock')} ${pending} listing${pending === 1 ? ' is' : 's are'} waiting for admin approval.</div>
@@ -98,14 +103,17 @@ window.FPH.dashboardUIHelpers = (() => {
       </div>` : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:8px;">
         <div class="card">
-          <div class="card-header"><h3>Recent Registrations</h3></div>
+          <div class="card-header">
+            <h3>Recent Registrations</h3>
+            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="users">All users</button>
+          </div>
           <div class="card-body" style="padding:0;">
             ${recent.length
               ? `<table class="data-table">${recent.map(u => `
                   <tr>
                     <td><div class="table-user">
                       <div class="table-avatar">${esc(FPH.utils.initials(u.firstName,u.lastName))}</div>
-                      <div><div class="table-user-name">${esc(u.firstName+' '+u.lastName)}</div>
+                      <div><button class="overview-row-link" data-action="FPH.adminUI.viewUserDetails" data-value="${esc(u._id)}">${esc(`${u.firstName||''} ${u.lastName||''}`.trim()||'User details')}</button>
                            <div class="table-user-email">${esc(u.email)}</div></div>
                     </div></td>
                     <td>${statusBadge(u.role)}</td>
@@ -117,13 +125,13 @@ window.FPH.dashboardUIHelpers = (() => {
         </div>
         <div class="card">
           <div class="card-header"><h3>Recent Listings</h3>
-            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="properties">Listings &amp; approvals</button>
+            <button class="btn btn-outline btn-sm" data-action="FPH.adminUI.filterProperties" data-value="all">Listings &amp; approvals</button>
           </div>
           <div class="card-body" style="padding:0;">
             ${props.length
               ? `<table class="data-table">${props.map(p => `
                   <tr>
-                    <td><div style="font-weight:500;">${esc(p.name||'')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(p.city||'')}</div></td>
+                    <td><button class="overview-row-link" data-action="FPH.adminUI.viewPropertyDetails" data-value="${esc(p._id)}">${esc(p.name||'Property details')}</button><div style="font-size:12px;color:var(--gray-500);">${esc(p.city||'')}</div></td>
                     <td>${statusBadge(p.status)}</td>
                     <td style="color:var(--gray-400);font-size:12px;">${ago(p.createdAt)}</td>
                   </tr>`).join('')}</table>`

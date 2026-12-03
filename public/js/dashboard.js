@@ -8,7 +8,7 @@ window.FPH.dashboard = (() => {
   const TABS = {
     tenant:   ['overview','tenancies','rent','maintenance','inquiries','settings'],
     landlord: ['overview','listings','tenancies','rent','maintenance','inquiries','settings'],
-    admin:    ['overview','properties','users','verifications','rent','inquiries','audit','settings'],
+    admin:    ['overview','properties','users','verifications','tenancies','rent','inquiries','audit','settings'],
   };
 
   const TAB_LABELS = {
@@ -73,7 +73,11 @@ window.FPH.dashboard = (() => {
           }
           break;
         case 'listings':    data = await FPH.properties.getMyListings(); break;
-        case 'tenancies':   data = await FPH.tenancies.getMine(); break;
+        case 'tenancies':
+          data = _role === 'admin'
+            ? await FPH.tenancies.getAll({ limit: 50 })
+            : await FPH.tenancies.getMine();
+          break;
         case 'rent':        data = await FPH.rent.myInvoices(); break;
         case 'inquiries':   data = await FPH.chat.getAll(); break;
         case 'users':       data = await FPH.admin.getUsers(); break;

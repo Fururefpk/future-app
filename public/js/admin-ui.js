@@ -116,6 +116,100 @@ window.FPH.adminUI = (() => {
     }
   }
 
+  async function viewUserDetails(id) {
+    const modal = document.getElementById('propertyDetailModal');
+    const title = document.getElementById('propDetailTitle');
+    const body = document.getElementById('propDetailBody');
+    if (!modal || !title || !body) {
+      FPH.toast.error('User details are unavailable on this page.');
+      return;
+    }
+
+    modal.classList.add('active');
+    title.textContent = 'User Details';
+    body.innerHTML = '<div class="loading-center"><div class="loading-spinner"></div><span>Loading user details…</span></div>';
+    try {
+      const response = await FPH.admin.getUserDetail(id);
+      const { user, properties = [], tenancies = [], verifications = [] } = response?.data || {};
+      if (!user) throw new Error('User details were not returned.');
+      const esc = FPH.utils.escapeHtml;
+      const propertyRows = properties.length
+        ? `<ul class="overview-detail-list">${properties.map(property =>
+            `<li><strong>${esc(property.name || 'Property')}</strong><span>${esc(property.city || '')} · ${esc(property.status || 'unknown')}</span></li>`
+          ).join('')}</ul>`
+        : '<p class="overview-detail-empty">No landlord listings.</p>';
+      const tenancyRows = tenancies.length
+        ? `<ul class="overview-detail-list">${tenancies.map(tenancy =>
+            `<li><strong>${esc(tenancy.property?.name || 'Property')}</strong><span>${esc(tenancy.status || 'unknown')}</span></li>`
+          ).join('')}</ul>`
+        : '<p class="overview-detail-empty">No tenancies.</p>';
+
+      body.innerHTML = `
+        <div class="overview-user-details">
+          <section>
+            <h4>Account</h4>
+            <dl>
+              <dt>Name</dt><dd>${esc(`${user.firstName || ''} ${user.lastName || ''}`.trim() || '—')}</dd>
+              <dt>Email</dt><dd>${esc(user.email || '—')}</dd>
+              <dt>Role</dt><dd>${esc(user.role || '—')}</dd>
+              <dt>Status</dt><dd>${user.isActive === false ? 'Suspended' : 'Active'}</dd>
+              <dt>Verification</dt><dd>${esc(user.verification?.status || 'unverified')}</dd>
+              <dt>Joined</dt><dd>${user.createdAt ? esc(FPH.utils.formatDate(user.createdAt)) : '—'}</dd>
+            </dl>
+          </section>
+          <section><h4>Landlord listings (${properties.length})</h4>${propertyRows}</section>
+          <section><h4>Tenancies (${tenancies.length})</h4>${tenancyRows}</section>
+          <p class="overview-detail-empty">Identity submissions: ${verifications.length}</p>
+        </div>`;
+    } catch (error) {
+      body.innerHTML = `<div class="alert alert-danger">${FPH.utils.escapeHtml(error.message || 'Could not load user details.')}</div>`;
+    }
+  }
+
+  async function viewPropertyDetails(id) {
+    const modal = document.getElementById('propertyDetailModal');
+    const title = document.getElementById('propDetailTitle');
+    const body = document.getElementById('propDetailBody');
+    if (!modal || !title || !body) {
+      FPH.toast.error('Property details are unavailable on this page.');
+      return;
+    }
+
+    modal.classList.add('active');
+    title.textContent = 'Property Details';
+    body.innerHTML = '<div class="loading-center"><div class="loading-spinner"></div><span>Loading property details…</span></div>';
+    try {
+      const response = await FPH.api.get(`/properties/${encodeURIComponent(id)}`);
+      const property = response?.data?.property;
+      if (!property) throw new Error('Property details were not returned.');
+      const esc = FPH.utils.escapeHtml;
+      const photos = (Array.isArray(property.images) ? property.images : [])
+        .map(image => image?.url)
+        .filter(url => typeof url === 'string' && /^https?:\/\//i.test(url));
+      const landlord = property.landlord || {};
+      title.textContent = property.name || 'Property Details';
+      body.innerHTML = `
+        <div class="overview-property-details">
+          ${photos.length
+            ? `<div class="overview-property-photos">${photos.map((url, index) =>
+                `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${esc(`${property.name || 'Property'} photo ${index + 1}`)}" loading="eager"></a>`
+              ).join('')}</div>`
+            : '<p class="overview-detail-empty">No photos uploaded.</p>'}
+          <dl>
+            <dt>Status</dt><dd>${esc(property.status || 'unknown')}</dd>
+            <dt>Type</dt><dd>${esc(property.propertyType || '—')}</dd>
+            <dt>Location</dt><dd>${esc([property.address, property.city].filter(Boolean).join(', ') || '—')}</dd>
+            <dt>Rent</dt><dd>${esc(FPH.utils.formatGHS(property.price))} / month</dd>
+            <dt>Landlord</dt><dd>${esc(`${landlord.firstName || ''} ${landlord.lastName || ''}`.trim() || '—')}</dd>
+            <dt>Landlord email</dt><dd>${esc(landlord.email || '—')}</dd>
+          </dl>
+          ${property.description ? `<section><h4>Description</h4><p>${esc(property.description)}</p></section>` : ''}
+        </div>`;
+    } catch (error) {
+      body.innerHTML = `<div class="alert alert-danger">${FPH.utils.escapeHtml(error.message || 'Could not load property details.')}</div>`;
+    }
+  }
+
   async function reviewVerification(userId, decision) {
     const reason = decision === 'rejected' ? prompt('Reason for rejection:') : null;
     if (decision === 'rejected' && reason === null) return;
@@ -139,5 +233,5 @@ window.FPH.adminUI = (() => {
     } catch (e) { FPH.toast.error(e.message); }
   }
 
-  return { reviewProperty, removeProperty, getPropFilter, setApprovalMode, filterProperties, approveAll, refreshPendingBadge, toggleUser, changeRole, searchUsers, filterUsers, reviewVerification, override };
+  return { reviewProperty, removeProperty, getPropFilter, setApprovalMode, filterProperties, approveAll, refreshPendingBadge, toggleUser, changeRole, searchUsers, filterUsers, viewUserDetails, viewPropertyDetails, reviewVerification, override };
 })();
