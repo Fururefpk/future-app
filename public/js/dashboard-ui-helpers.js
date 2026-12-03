@@ -90,7 +90,8 @@ window.FPH.dashboardUIHelpers = (() => {
     const pending = Number(s.properties?.pending || 0);
 
     return `
-      ${panelHeader('Platform Overview', 'Real-time statistics and recent activity')}
+      ${panelHeader('Platform Overview', 'Real-time statistics and recent activity',
+        '<button class="btn btn-primary btn-sm" data-action="FPH.dashboardUI.goTo" data-value="approvals">Open Approvals Center</button>')}
       <div class="stats-grid">
         ${statCard('users',    'Total Users',      s.users?.total || 0,        `${s.users?.landlords||0} landlords, ${s.users?.tenants||0} tenants`, 'blue', 'FPH.dashboardUI.goTo', 'users')}
         ${statCard('building', 'Total Properties', s.properties?.total || 0,   `${s.properties?.pending||0} pending review`, 'green', 'FPH.adminUI.filterProperties', 'all')}

@@ -41,6 +41,8 @@ describe('admin overview actions', () => {
       }],
     } });
 
+    expect(html).toContain('Open Approvals Center');
+    expect(html).toContain('data-value="approvals"');
     expect(html).toContain('class="stat-card stat-card-clickable"');
     expect(html).toContain('data-action="FPH.dashboardUI.goTo" data-value="users"');
     expect(html).toContain('data-action="FPH.adminUI.filterProperties" data-value="all"');
