@@ -41,6 +41,17 @@ test('Vercel serves /images/* instead of returning index.html', () => {
   expect(idx).toBeLessThan(catchAll);
 });
 
+test('Vercel routes dashboard URLs to the dashboard document before the catch-all', () => {
+  const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+  const catchAll = v.routes.findIndex(r => r.src === '/(.*)');
+  ['/dashboard', '/dashboard.html'].forEach((src) => {
+    const idx = v.routes.findIndex(r => r.src === src);
+    expect(idx).toBeGreaterThan(-1);
+    expect(idx).toBeLessThan(catchAll);
+    expect(v.routes[idx].dest).toBe('/public/dashboard.html');
+  });
+});
+
 test('landing page has every element app.js looks up', () => {
   const html = read('index.html');
   ['landingPage', 'authOverlay', 'propertiesGrid', 'loadMoreBtn', 'heroCity', 'heroType', 'heroMaxPrice', 'heroStats', 'statListings',
