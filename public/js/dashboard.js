@@ -28,7 +28,7 @@ window.FPH.dashboard = (() => {
   async function init() {
     const user = FPH.auth.getUser();
     if (!user) return;
-    _role = user.role || 'tenant';
+    _role = FPH.auth.getRole();
     _currentTab = FPH.settings.getDashTab();
     const tabs = TABS[_role] || TABS.tenant;
     if (!tabs.includes(_currentTab)) _currentTab = 'overview';

@@ -55,8 +55,9 @@ describe('admin overview actions', () => {
 
   it('loads all tenancies for admins while keeping the tab available', async () => {
     const tenancyResponse = { data: { tenancies: [{ _id: 'tenancy-1' }] } };
+    const user = { role: 'Admin' };
     const FPH = {
-      auth: { getUser: () => ({ role: 'admin' }) },
+      auth: { getUser: () => user, getRole: () => String(user.role).toLowerCase() },
       settings: { getDashTab: () => 'overview' },
       storage: {
         Cache: { get: () => null, set: jest.fn(), del: jest.fn() },
@@ -77,8 +78,9 @@ describe('admin overview actions', () => {
     const listingResponse = { data: { properties: [{ _id: 'property-1' }], counts: { pending: 1 } } };
     const verificationResponse = { data: { users: [{ _id: 'user-1' }] } };
     const settingsResponse = { data: { settings: { requireListingApproval: true } } };
+    const user = { role: 'Admin' };
     const FPH = {
-      auth: { getUser: () => ({ role: 'admin' }) },
+      auth: { getUser: () => user, getRole: () => String(user.role).toLowerCase() },
       settings: { getDashTab: () => 'overview' },
       storage: {
         Cache: { get: () => null, set: jest.fn(), del: jest.fn() },

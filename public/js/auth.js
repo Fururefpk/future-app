@@ -71,13 +71,14 @@ window.FPH.auth = (() => {
 
   function isAuthed() { return !!Session.accessToken; }
   function getUser()  { return Session.user; }
-  function isAdmin()  { return Session.user?.role === 'admin'; }
-  function isLandlord(){ return Session.user?.role === 'landlord'; }
+  function getRole()  { return String(Session.user?.role || 'tenant').trim().toLowerCase(); }
+  function isAdmin()  { return getRole() === 'admin'; }
+  function isLandlord(){ return getRole() === 'landlord'; }
   function isVerified(){ return Session.user?.verification?.status === 'verified'; }
 
   return {
     register, login, logout, logoutAll, getMe,
     forgotPassword, resetPassword, resendVerification, verifyEmail,
-    isAuthed, getUser, isAdmin, isLandlord, isVerified,
+    isAuthed, getUser, getRole, isAdmin, isLandlord, isVerified,
   };
 })();
