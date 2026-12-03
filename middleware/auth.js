@@ -15,6 +15,10 @@ const flags = require('../config/flags');
 
 // ── Helpers ───────────────────────────────────────────────────────
 const err = (res, status, message) => res.status(status).json({ success: false, message });
+const normalizeUserRole = user => {
+  if (typeof user?.role === 'string') user.role = user.role.trim().toLowerCase();
+  return user;
+};
 
 // ── protect ───────────────────────────────────────────────────────
 /**
@@ -39,7 +43,7 @@ const protect = async (req, res, next) => {
     if (!user) return err(res, 401, 'User no longer exists');
     if (user.isActive === false) return err(res, 403, 'Account is suspended');
 
-    req.user = user;
+    req.user = normalizeUserRole(user);
     next();
   } catch (error) {
     next(error);
@@ -58,7 +62,7 @@ const optionalAuth = async (req, res, next) => {
     if (header?.startsWith('Bearer ')) {
       const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
       const user = await User.findById(decoded.id).select('-password -refreshTokens').lean();
-      if (user && user.isActive !== false) req.user = user;
+      if (user && user.isActive !== false) req.user = normalizeUserRole(user);
     }
   } catch (_) { /* bad or expired token => treat as anonymous */ }
   next();
@@ -71,7 +75,8 @@ const optionalAuth = async (req, res, next) => {
  */
 const authorize = (...roles) => (req, res, next) => {
   if (!req.user) return err(res, 401, 'Not authenticated');
-  if (!roles.includes(req.user.role)) {
+  const userRole = String(req.user.role || '').trim().toLowerCase();
+  if (!roles.some(role => String(role).trim().toLowerCase() === userRole)) {
     return err(res, 403, `Role '${req.user.role}' is not authorized for this action`);
   }
   next();
