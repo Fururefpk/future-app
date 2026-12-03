@@ -3,20 +3,223 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Find verified rental properties across Ghana. Trusted by landlords and tenants.">
+<meta name="description" content="Browse apartments, houses and studios across Ghana, or list your property in minutes.">
 <meta name="theme-color" content="#1d4ed8">
-<title>Future Property Holdings</title>
+<title>Future Property Holdings | Rent and list properties in Ghana</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Future Property Holdings">
+<meta property="og:title" content="Future Property Holdings | Rent and list properties in Ghana">
+<meta property="og:description" content="Browse apartments, houses and studios in Accra, Kumasi and beyond, or list your property in minutes.">
+<meta property="og:url" content="https://futurepropertyholdings.com/">
+<meta property="og:image" content="https://futurepropertyholdings.com/images/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231d4ed8'/><path d='M16 6L4 15h3v11h7v-7h4v7h7V15h3z' fill='white'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/site-extras.css?v=1">
 </head>
 <body>
 
-<div class="auth-overlay active" id="authOverlay">
+<!-- ═══════════════ PUBLIC LANDING PAGE ═══════════════ -->
+<div id="landingPage">
+
+  <nav class="landing-nav">
+    <div class="landing-nav-inner">
+      <a class="nav-brand" href="/"><span class="nav-brand-mark" id="navBrandIcon"></span>Future Property Holdings</a>
+      <div class="nav-links">
+        <a class="nav-link" href="#properties">Properties</a>
+        <a class="nav-link" href="#how">How it works</a>
+        <a class="nav-link" href="#why">Why FPH</a>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-outline btn-sm" data-action="FPH.app.openAuth" data-value="login">Sign In</button>
+        <button class="btn btn-primary btn-sm" data-action="openRegisterAs" data-value="landlord">List your property</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero hero-photo">
+    <div class="hero-content">
+      <div class="hero-tag"><span id="heroTagIcon"></span> Rentals across Ghana</div>
+      <h1 class="hero-title">Find your next <span>home in Ghana</span>, or fill your vacancies faster</h1>
+      <p class="hero-subtitle">Browse apartments, houses and studios in Accra, Kumasi and beyond. Landlords can list in minutes and manage rent, messages and maintenance in one place.</p>
+
+      <form class="hero-search" data-action-submit="FPH.app.doSearch">
+        <div class="hero-search-field">
+          <label for="heroCity">City</label>
+          <select id="heroCity">
+            <option value="">Anywhere in Ghana</option>
+            <option>Accra</option><option>Kumasi</option><option>Takoradi</option><option>Tema</option>
+            <option>Cape Coast</option><option>Tamale</option><option>Sunyani</option>
+          </select>
+        </div>
+        <div class="hero-search-divider"></div>
+        <div class="hero-search-field">
+          <label for="heroType">Type</label>
+          <select id="heroType">
+            <option value="">Any type</option>
+            <option value="apartment">Apartment</option><option value="house">House</option>
+            <option value="studio">Studio</option><option value="office">Office</option><option value="commercial">Commercial</option>
+          </select>
+        </div>
+        <div class="hero-search-divider"></div>
+        <div class="hero-search-field">
+          <label for="heroMaxPrice">Max rent (GH&cent;/month)</label>
+          <input type="number" id="heroMaxPrice" min="0" placeholder="e.g. 2500">
+        </div>
+        <button type="submit" class="btn btn-primary"><span id="heroSearchIcon"></span> Search</button>
+      </form>
+
+      <div class="hero-cta">
+        <button class="btn btn-white" data-action="openRegisterAs" data-value="tenant">I&rsquo;m looking to rent</button>
+        <button class="btn btn-outline-white" data-action="openRegisterAs" data-value="landlord">I&rsquo;m a landlord</button>
+      </div>
+
+      <div class="hero-stats" id="heroStats" hidden>
+        <div class="hero-stat"><div class="hero-stat-value" id="statListings">0</div><div class="hero-stat-label">Properties listed</div></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section section-alt" id="types">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Browse by type</span>
+        <h2 class="section-title">What are you looking for?</h2>
+        <p class="section-subtitle">Pick a category to see what is available right now.</p>
+      </div>
+      <div class="type-grid">
+        <button class="type-tile" data-action="FPH.app.browseType" data-value="apartment">
+          <img src="/images/apartment-block.svg" alt="Illustration of a modern apartment building with balconies" loading="lazy" width="800" height="600">
+          <span class="type-label">Apartments<small>Flats and serviced units</small></span>
+        </button>
+        <button class="type-tile" data-action="FPH.app.browseType" data-value="house">
+          <img src="/images/modern-house.svg" alt="Illustration of a modern family house with a garden" loading="lazy" width="800" height="600">
+          <span class="type-label">Houses<small>Family homes</small></span>
+        </button>
+        <button class="type-tile" data-action="FPH.app.browseType" data-value="studio">
+          <img src="/images/studio.svg" alt="Illustration of a bright studio apartment interior" loading="lazy" width="800" height="600">
+          <span class="type-label">Studios<small>Compact living</small></span>
+        </button>
+        <button class="type-tile" data-action="FPH.app.browseType" data-value="office">
+          <img src="/images/office-building.svg" alt="Illustration of an office tower" loading="lazy" width="800" height="600">
+          <span class="type-label">Offices<small>Work and commercial space</small></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="properties">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Available now</span>
+        <h2 class="section-title">Browse properties</h2>
+        <p class="section-subtitle">Search by location, type and budget.</p>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-search">
+          <span id="filterSearchIcon"></span>
+          <input type="text" class="form-control" id="filterSearch" placeholder="Search name, area or keyword" data-action-keydown="FPH.app.applyFilters">
+        </div>
+        <select class="form-control" id="filterCity" aria-label="City">
+          <option value="">All cities</option>
+          <option>Accra</option><option>Kumasi</option><option>Takoradi</option><option>Tema</option>
+          <option>Cape Coast</option><option>Tamale</option><option>Sunyani</option>
+        </select>
+        <select class="form-control" id="filterType" aria-label="Property type">
+          <option value="">Any type</option>
+          <option value="apartment">Apartment</option><option value="house">House</option>
+          <option value="studio">Studio</option><option value="office">Office</option><option value="commercial">Commercial</option>
+        </select>
+        <select class="form-control" id="filterPrice" aria-label="Maximum rent">
+          <option value="">Any budget</option>
+          <option value="1000">Up to GH&cent;1,000</option><option value="2000">Up to GH&cent;2,000</option>
+          <option value="3500">Up to GH&cent;3,500</option><option value="5000">Up to GH&cent;5,000</option>
+        </select>
+        <select class="form-control" id="filterBeds" aria-label="Minimum bedrooms">
+          <option value="">Any bedrooms</option>
+          <option value="1">1+ bed</option><option value="2">2+ beds</option><option value="3">3+ beds</option><option value="4">4+ beds</option>
+        </select>
+        <button class="btn btn-primary" data-action="FPH.app.applyFilters">Search</button>
+        <button class="btn btn-outline" data-action="FPH.app.clearFilters">Clear</button>
+      </div>
+
+      <div class="property-grid" id="propertiesGrid"></div>
+      <div class="load-more-wrap"><button class="btn btn-outline" id="loadMoreBtn" style="display:none" data-action="FPH.app.loadMoreProperties">Load more</button></div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="how">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">How it works</span>
+        <h2 class="section-title">From search to keys in three steps</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card"><div class="step-icon-wrap" id="step1Icon"></div><div class="step-title">1. Create an account</div><div class="step-desc">Sign up as a tenant or a landlord. It only takes a minute.</div></div>
+        <div class="step-card"><div class="step-icon-wrap" id="step2Icon"></div><div class="step-title">2. Search or list</div><div class="step-desc">Tenants filter by city, type and budget. Landlords add details and photos and publish their property.</div></div>
+        <div class="step-card"><div class="step-icon-wrap" id="step3Icon"></div><div class="step-title">3. Connect and manage</div><div class="step-desc">Message each other, keep track of rent and invoices, and raise maintenance requests.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="why">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Why Future Property Holdings</span>
+        <h2 class="section-title">Everything a rental needs, in one place</h2>
+        <p class="section-subtitle">Optional identity verification adds a Verified badge for extra trust.</p>
+      </div>
+      <div class="trust-grid">
+        <div class="trust-card"><div class="trust-icon blue" id="trustIcon1"></div><div><div class="trust-title">List in minutes</div><div class="trust-desc">Add your property, photos and rent, and it is ready for tenants to find.</div></div></div>
+        <div class="trust-card"><div class="trust-icon green" id="trustIcon2"></div><div><div class="trust-title">Talk directly</div><div class="trust-desc">Tenants and landlords message each other inside the platform.</div></div></div>
+        <div class="trust-card"><div class="trust-icon blue" id="trustIcon3"></div><div><div class="trust-title">Rent and invoices</div><div class="trust-desc">Create invoices and keep a clear record of what has been paid.</div></div></div>
+        <div class="trust-card"><div class="trust-icon green" id="trustIcon4"></div><div><div class="trust-title">Maintenance requests</div><div class="trust-desc">Tenants report problems and landlords track them until they are fixed.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <h2>Ready to list your property?</h2>
+      <p>Create a landlord account and add your first listing in minutes.</p>
+      <div class="cta-actions">
+        <button class="btn btn-white btn-lg" data-action="openRegisterAs" data-value="landlord">List your property</button>
+        <button class="btn btn-outline-white btn-lg" data-action="openRegisterAs" data-value="tenant">Find a home</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div><div class="footer-brand">Future Property Holdings</div><p class="footer-desc">Rental properties across Ghana, for tenants and landlords.</p></div>
+        <div><div class="footer-col-title">For tenants</div><div class="footer-links"><a class="footer-link" href="#properties">Browse properties</a><a class="footer-link" href="#how">How it works</a></div></div>
+        <div><div class="footer-col-title">For landlords</div><div class="footer-links"><a class="footer-link" href="#" data-action="openRegisterAs" data-value="landlord">List your property</a><a class="footer-link" href="#" data-action="FPH.app.openAuth" data-value="login">Sign in</a></div></div>
+      </div>
+      <div class="footer-bottom"><div class="footer-copy">&copy; <span id="footYear">2026</span> Future Property Holdings. All rights reserved.</div></div>
+    </div>
+  </footer>
+</div>
+
+<!-- PROPERTY DETAIL MODAL (public) -->
+<div class="modal-overlay" id="propertyDetailModal">
+  <div class="modal-box" style="max-width:900px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="propDetailTitle">Property Details</h3>
+      <button class="modal-close-btn" data-action="closeModal" data-value="propertyDetailModal" aria-label="Close"><span id="propDetailCloseIcon"></span></button>
+    </div>
+    <div class="modal-body" id="propDetailBody"></div>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authOverlay">
   <div class="auth-card">
+    <button class="auth-close" data-action="FPH.app.closeAuth" aria-label="Close sign in"><span id="authCloseIcon"></span></button>
     <div class="auth-header">
       <div class="auth-logo">
         <div class="auth-logo-mark" id="authLogoIcon"></div>
@@ -143,22 +346,31 @@
 function resolveActionPath(path) {
   return path.split('.').reduce((obj, key) => (obj && obj[key] !== undefined ? obj[key] : undefined), window);
 }
-function openAuth(tab)    { if (window.FPH?.app?.openAuth) window.FPH.app.openAuth(tab); }
-function switchAuthTab(t) { if (window.FPH?.app?.switchAuthTab) window.FPH.app.switchAuthTab(t); }
-function handleLogin()    { if (window.FPH?.app?.handleLogin) return window.FPH.app.handleLogin(); }
-function handleRegister() { if (window.FPH?.app?.handleRegister) return window.FPH.app.handleRegister(); }
-function handleLogout()   { if (window.FPH?.app?.handleLogout) return window.FPH.app.handleLogout(); }
-function handlePasskeyLogin()  { if (window.FPH?.app?.handlePasskeyLogin) return window.FPH.app.handlePasskeyLogin(); }
-function handleSocialLogin(p)  { if (window.FPH?.socialLogin?.redirect) return window.FPH.socialLogin.redirect(p); }
-function openFaceAuth()        { if (window.FPH?.cameraUI) window.FPH.cameraUI.open('auth'); }
-function closeFaceModal()      { if (window.FPH?.cameraUI) window.FPH.cameraUI.close(); }
-function captureFace()         { if (window.FPH?.cameraUI) window.FPH.cameraUI.capture(); }
+function openAuth(tab)    { FPH.app.openAuth(tab); }
+function closeAuth()      { FPH.app.closeAuth(); }
+function closeModal(id)   { document.getElementById(id)?.classList.remove('active'); }
+// "List your property" / "I'm looking to rent": open Create Account with the role already chosen
+function openRegisterAs(role) {
+  FPH.app.openAuth('register');
+  const sel = document.getElementById('registerRole');
+  if (sel && role) sel.value = role;
+}
+function switchAuthTab(t) { FPH.app.switchAuthTab(t); }
+function handleLogin()    { FPH.app.handleLogin(); }
+function handleRegister() { FPH.app.handleRegister(); }
+function handleLogout()   { FPH.app.handleLogout(); }
+function handlePasskeyLogin()  { FPH.app.handlePasskeyLogin(); }
+function handleSocialLogin(p)  { FPH.socialLogin.redirect(p); }
+function openFaceAuth()        { if(FPH.cameraUI) FPH.cameraUI.open('auth'); }
+function closeFaceModal()      { if(FPH.cameraUI) FPH.cameraUI.close(); }
+function captureFace()         { if(FPH.cameraUI) FPH.cameraUI.capture(); }
 
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-action]');
   if (!trigger) return;
   const fn = resolveActionPath(trigger.dataset.action);
   if (typeof fn !== 'function') return;
+  if (trigger.tagName === 'A') event.preventDefault();
   const args = [];
   if (trigger.dataset.value !== undefined) args.push(trigger.dataset.value);
   if (trigger.dataset.id !== undefined) args.push(trigger.dataset.id);
@@ -194,6 +406,27 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   fn(...args);
 });
+
+// Forms that declare data-action-submit (the hero search)
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest('[data-action-submit]');
+  if (!form) return;
+  const fn = resolveActionPath(form.dataset.actionSubmit);
+  if (typeof fn === 'function') fn(event); else event.preventDefault();
+});
+
+// Clicking outside the sign-in card, or pressing Escape, closes pop-ups
+document.addEventListener('click', (event) => {
+  if (event.target && event.target.id === 'authOverlay') FPH.app.closeAuth();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  FPH.app.closeAuth();
+  closeModal('propertyDetailModal');
+});
+
+const _y = document.getElementById('footYear');
+if (_y) _y.textContent = new Date().getFullYear();
 </script>
 
 </body>

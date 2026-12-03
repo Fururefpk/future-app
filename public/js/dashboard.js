@@ -77,7 +77,17 @@ window.FPH.dashboard = (() => {
         case 'rent':        data = await FPH.rent.myInvoices(); break;
         case 'inquiries':   data = await FPH.chat.getAll(); break;
         case 'users':       data = await FPH.admin.getUsers(); break;
-        case 'properties':  data = await FPH.admin.getAllProperties({ limit: 50 }); break;
+        case 'properties': {
+          const sRes = await FPH.admin.getSettings().catch(() => null);
+          const requireApproval = !!sRes?.data?.settings?.requireListingApproval;
+          // First visit: show the waiting list if approval is on, otherwise everything
+          const filter = FPH.adminUI.getPropFilter() ?? (requireApproval ? 'pending' : 'all');
+          const params = { limit: 50 };
+          if (filter !== 'all') params.status = filter;
+          const list = await FPH.admin.getAllProperties(params);
+          data = { ...list, data: { ...list.data, filter, settings: { requireListingApproval: requireApproval } } };
+          break;
+        }
         case 'verifications': data = await FPH.admin.getPendingVerifications(); break;
         case 'audit':       data = await FPH.admin.getAuditLog(); break;
         case 'maintenance': data = await FPH.maintenance.myRequests(); break;

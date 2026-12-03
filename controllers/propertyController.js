@@ -18,14 +18,18 @@ function parseAmenities(raw) {
 // ── Get all (with search + filters + pagination) ───────────────
 exports.getAllProperties = async (req, res, next) => {
   try {
-    const { city, type, minPrice, maxPrice, beds, baths, search, sort, page = 1, limit = 12, status } = req.query;
+    const { city, minPrice, maxPrice, baths, search, sort, page = 1, limit = 12, status } = req.query;
+    // The website sends propertyType / minRooms; older callers send type / beds
+    const type = req.query.type || req.query.propertyType;
+    const beds = req.query.beds || req.query.minRooms;
     const query = { isDeleted: false };
 
     const allowedStatuses = ['pending', 'approved', 'rejected'];
-    const requestedStatus = status && allowedStatuses.includes(status) ? status : 'approved';
+    // Only admins may look at non-approved listings through the public endpoint
+    const requestedStatus = (status && allowedStatuses.includes(status) && req.user?.role === 'admin') ? status : 'approved';
     query.status = requestedStatus;
 
-    if (city)     query.city         = new RegExp(city, 'i');
+    if (city)     query.city         = new RegExp(String(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     if (type)     query.propertyType = type;
     if (minPrice || maxPrice) query.price = {};
     if (minPrice) query.price.$gte = Number(minPrice);
@@ -121,7 +125,7 @@ exports.createProperty = async (req, res, next) => {
     if (!Number.isFinite(priceNum) || priceNum <= 0) return err(res, 'price must be a positive number');
 
     const images = (req.files || []).map(f => ({ url: f.path, publicId: f.filename }));
-    const live   = flags.autoApproveListings();
+    const live   = await flags.shouldAutoApprove();
     const roomsNum = (rooms === undefined || rooms === '') ? 1 : Number(rooms);
     const property = await Property.create({
       name, address, city, region, price: priceNum,
@@ -159,7 +163,7 @@ exports.updateProperty = async (req, res, next) => {
     // Edits stay live by default. Re-review only happens when pre-approval is
     // switched on, or to let an admin re-check a listing they had rejected.
     if (req.user.role !== 'admin') {
-      if (!flags.autoApproveListings()) {
+      if (!(await flags.shouldAutoApprove())) {
         property.status = 'pending';
       } else if (property.status === 'rejected') {
         property.status = 'pending';

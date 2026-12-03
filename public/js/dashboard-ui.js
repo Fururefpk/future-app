@@ -57,6 +57,7 @@ window.FPH.dashboardUI = (() => {
 
     html += `<div class="dash-nav-section" style="margin-top:auto;border-top:1px solid var(--gray-100);padding-top:8px;">${_navItem('settings', cur)}</div>`;
     nav.innerHTML = html;
+    if (role === 'admin') FPH.adminUI?.refreshPendingBadge?.();
   }
 
   function _navItem(tab, current) {

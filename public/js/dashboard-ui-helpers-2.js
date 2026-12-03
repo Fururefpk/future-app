@@ -150,13 +150,54 @@ window.FPH.dashboardUIHelpers2 = (() => {
 
   /* ── Admin: Properties ─────────────────────────────────── */
   function renderAdminProperties(data) {
-    const props = data?.data?.properties || [];
-    const total = data?.data?.total ?? props.length;
+    const d      = data?.data || {};
+    const props  = d.properties || [];
+    const counts = d.counts || { pending: 0, approved: 0, rejected: 0 };
+    const filter = d.filter || 'all';
+    const review = !!d.settings?.requireListingApproval;
+    const all    = counts.pending + counts.approved + counts.rejected;
+
+    const chip = (key, label, n, alert) =>
+      `<button class="chip${filter === key ? ' active' : ''}${alert && n ? ' alert' : ''}" data-action="FPH.adminUI.filterProperties" data-value="${key}">${label}<span class="count">${n}</span></button>`;
+    const emptyMsg = {
+      pending:  ['check-circle', 'Nothing waiting for approval', 'You are all caught up.'],
+      approved: ['building',     'No live listings yet',         'Approved listings appear here.'],
+      rejected: ['building',     'Nothing taken down',           'Listings you take down appear here.'],
+      all:      ['building',     'No listings yet',              'No properties have been added.'],
+    }[filter] || ['building', 'No listings', ''];
 
     return `
-      ${header('Property Listings',`${total} listings, newest first. Listings go live automatically; take down any that break the rules.`)}
+      ${header('Property Listings', 'Approve new listings, or take down any that break the rules.')}
+
+      <div class="approval-card">
+        <div>
+          <strong>When a landlord adds a listing</strong>
+          <span class="hint">${review
+            ? 'It stays hidden until you approve it. Landlords are emailed your decision.'
+            : 'It goes live immediately. You can still take it down at any time.'}</span>
+        </div>
+        <div class="seg" role="group" aria-label="Listing approval mode">
+          <button class="${review ? '' : 'active'}" data-action="FPH.adminUI.setApprovalMode" data-value="instant">Publish instantly</button>
+          <button class="${review ? 'active' : ''}" data-action="FPH.adminUI.setApprovalMode" data-value="review">I approve first</button>
+        </div>
+      </div>
+
+      ${counts.pending > 0 ? `<div class="banner banner-warning">
+        <div class="banner-content">${I('clock')} ${counts.pending} listing${counts.pending > 1 ? 's are' : ' is'} waiting for approval.</div>
+        <div>
+          ${filter !== 'pending' ? `<button class="btn btn-outline btn-sm" data-action="FPH.adminUI.filterProperties" data-value="pending">Review</button>` : ''}
+          <button class="btn btn-primary btn-sm" data-action="FPH.adminUI.approveAll">Approve all</button>
+        </div></div>` : ''}
+
+      <div class="chip-row">
+        ${chip('pending',  'Waiting',     counts.pending, true)}
+        ${chip('approved', 'Live',        counts.approved)}
+        ${chip('rejected', 'Taken down',  counts.rejected)}
+        ${chip('all',      'All',         all)}
+      </div>
+
       ${props.length === 0
-        ? empty('building','No Listings Yet','No properties have been added.')
+        ? empty(emptyMsg[0], emptyMsg[1], emptyMsg[2])
         : `<div class="table-wrap"><table class="data-table">
             <thead><tr><th>Property</th><th>Landlord</th><th>City</th><th>Price</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
             <tbody>${props.map(p => `<tr>

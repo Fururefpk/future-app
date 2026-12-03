@@ -10,6 +10,57 @@ window.FPH.adminUI = (() => {
     }
   }, 400);
 
+  // ── Listing approval: mode switch, filter chips, badge ──────────
+  let _propFilter = null;          // null = pick a sensible default on first load
+  let _pending = 0;
+  const getPropFilter = () => _propFilter;
+
+  function _setBadge(n) {
+    _pending = n;
+    const btn = document.querySelector('.dash-nav-item[data-tab="properties"]');
+    if (!btn) return;
+    btn.querySelectorAll('.pending-badge').forEach(b => b.remove());
+    if (n > 0) btn.insertAdjacentHTML('beforeend',
+      `<span class="badge badge-danger nav-badge pending-badge" style="padding:2px 6px;font-size:10px;">${n}</span>`);
+  }
+
+  async function refreshPendingBadge() {
+    _setBadge(_pending);                             // repaint instantly after a re-render
+    try {
+      const r = await FPH.admin.getSettings();
+      _setBadge(r?.data?.pendingListings || 0);
+    } catch (_) { /* badge is a nicety */ }
+  }
+
+  async function setApprovalMode(mode) {
+    const required = mode === 'review';
+    try {
+      const r = await FPH.admin.updateSettings({ requireListingApproval: required });
+      FPH.toast.success(r?.data?.message || 'Saved.');
+      _propFilter = null;
+      FPH.dashboard.invalidate('properties');
+      FPH.dashboardUI.goTo('properties');
+    } catch (e) { FPH.toast.error(e.message); }
+  }
+
+  function filterProperties(status) {
+    _propFilter = status || 'all';
+    FPH.dashboard.invalidate('properties');
+    FPH.dashboardUI.goTo('properties');
+  }
+
+  async function approveAll() {
+    if (!confirm('Approve every listing that is waiting for review?')) return;
+    try {
+      const r = await FPH.admin.approveAllPending();
+      FPH.toast.success(r?.data?.message || 'Approved.');
+      _propFilter = 'all';
+      FPH.dashboard.invalidate('properties');
+      FPH.dashboard.invalidate('overview');
+      FPH.dashboardUI.goTo('properties');
+    } catch (e) { FPH.toast.error(e.message); }
+  }
+
   async function reviewProperty(id, decision) {
     const reason = decision === 'rejected' ? prompt('Reason for rejection (will be emailed to the landlord):') : null;
     if (decision === 'rejected' && reason === null) return;
@@ -18,7 +69,7 @@ window.FPH.adminUI = (() => {
       FPH.toast.success(`Property ${decision}.`, decision === 'approved' ? 'Approved' : 'Rejected');
       FPH.dashboard.invalidate('properties');
       FPH.dashboard.invalidate('overview');
-      FPH.dashboardUI.goTo('properties');
+      await FPH.dashboardUI.goTo('properties');
     } catch (e) { FPH.toast.error(e.message); }
   }
 
@@ -88,5 +139,5 @@ window.FPH.adminUI = (() => {
     } catch (e) { FPH.toast.error(e.message); }
   }
 
-  return { reviewProperty, removeProperty, toggleUser, changeRole, searchUsers, filterUsers, reviewVerification, override };
+  return { reviewProperty, removeProperty, getPropFilter, setApprovalMode, filterProperties, approveAll, refreshPendingBadge, toggleUser, changeRole, searchUsers, filterUsers, reviewVerification, override };
 })();

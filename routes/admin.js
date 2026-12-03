@@ -61,6 +61,20 @@ router.get('/properties/pending', ctrl.pendingProperties);
 router.patch('/properties/:id/review', ctrl.reviewProperty);
 
 /**
+ * POST /admin/properties/approve-all
+ * Approve every listing that is currently pending.
+ */
+router.post('/properties/approve-all', ctrl.approveAllPending);
+
+/**
+ * GET /admin/settings        → { settings: { requireListingApproval }, pendingListings }
+ * PUT /admin/settings        → body { requireListingApproval: boolean }
+ * Switch between "publish instantly" and "admin approves first".
+ */
+router.get('/settings', ctrl.getSettings);
+router.put('/settings', ctrl.updateSettings);
+
+/**
  * GET /admin/properties
  * All properties with filters.
  * ?status=pending|approved|rejected  ?city=Accra  ?page=1&limit=20

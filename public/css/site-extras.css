@@ -1,0 +1,114 @@
+/* ════════════════════════════════════════════════════════════════
+   site-extras.css — landing page photos/illustrations + admin approval UI
+   (separate file so browsers fetch it fresh; bump ?v= in the <link> when editing)
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Landing: hero with skyline background ───────────────────── */
+.hero.hero-photo {
+  background:
+    linear-gradient(180deg, rgba(10,18,48,.80) 0%, rgba(10,18,48,.55) 50%, rgba(10,18,48,.88) 100%),
+    url('/images/hero-skyline.svg') center bottom / cover no-repeat,
+    var(--navy);
+}
+.hero.hero-photo::before { display: none; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
+.hero-search .btn { align-self: stretch; padding: 0 var(--sp-6); white-space: nowrap; }
+.hero-stats[hidden] { display: none; }
+.hero-search-field select option { color: var(--gray-900); }
+
+/* ── Landing: browse-by-type tiles (illustrations) ───────────── */
+.type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-5); }
+.type-tile {
+  position: relative; border: 0; padding: 0; cursor: pointer; overflow: hidden;
+  border-radius: var(--radius-lg); aspect-ratio: 4 / 3; background: var(--gray-200);
+  box-shadow: var(--shadow-sm); transition: transform .2s ease, box-shadow .2s ease;
+  font-family: inherit; text-align: left;
+}
+.type-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.type-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(10,18,48,.82)); }
+.type-tile .type-label { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; color: #fff; font-weight: 600; font-size: var(--text-lg); line-height: 1.2; }
+.type-tile .type-label small { display: block; margin-top: 2px; font-weight: 400; font-size: var(--text-xs); opacity: .85; }
+.type-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.type-tile:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* ── Landing: filter bar, listing cards ──────────────────────── */
+.filter-bar {
+  display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center;
+  background: var(--white); border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg); padding: var(--sp-3); margin-bottom: var(--sp-6);
+}
+.filter-bar .form-control { height: 40px; flex: 1 1 130px; min-width: 120px; }
+.filter-search { position: relative; flex: 2 1 220px; }
+.filter-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--gray-400); pointer-events: none; }
+.filter-search .form-control { width: 100%; padding-left: 36px; }
+.property-img .photo-chip {
+  position: absolute; right: 10px; bottom: 10px; background: rgba(15,23,42,.72); color: #fff;
+  font-size: 11px; padding: 3px 9px; border-radius: 999px; letter-spacing: .02em;
+}
+.load-more-wrap { text-align: center; margin-top: var(--sp-8); }
+.cta-actions { flex-wrap: wrap; }
+.cta-section .cta-actions .btn { min-width: 180px; }
+
+/* ── Sign-in card opens over the landing page ────────────────── */
+.auth-close {
+  position: absolute; top: 12px; right: 12px; z-index: 2; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 0; border-radius: 50%; background: var(--gray-100); color: var(--gray-600);
+}
+.auth-close:hover { background: var(--gray-200); color: var(--gray-900); }
+.auth-close svg { width: 16px; height: 16px; }
+.auth-overlay { background: rgba(10,18,48,.72); backdrop-filter: blur(4px); }
+.auth-overlay::before { display: none; }
+
+/* ── Admin: listing approval ─────────────────────────────────── */
+.approval-card {
+  display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: center; justify-content: space-between;
+  background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
+  padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-4);
+}
+.approval-card strong { display: block; color: var(--gray-900); }
+.approval-card span.hint { font-size: var(--text-sm); color: var(--gray-500); }
+.seg { display: inline-flex; background: var(--gray-100); border-radius: var(--radius); padding: 3px; }
+.seg button {
+  border: 0; background: transparent; cursor: pointer; font-family: inherit;
+  padding: 8px 14px; border-radius: calc(var(--radius) - 2px);
+  font-size: var(--text-sm); font-weight: 600; color: var(--gray-600);
+}
+.seg button.active { background: var(--white); color: var(--primary); box-shadow: var(--shadow-sm); }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0; }
+.chip {
+  border: 1px solid var(--gray-300); background: var(--white); color: var(--gray-700); cursor: pointer;
+  border-radius: 999px; padding: 6px 14px; font-size: var(--text-sm); font-weight: 500; font-family: inherit;
+}
+.chip .count { margin-left: 6px; background: var(--gray-100); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+.chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip.active .count { background: rgba(255,255,255,.22); color: #fff; }
+.chip.alert .count { background: var(--red-100); color: var(--red-700); }
+.chip.active.alert .count { background: rgba(255,255,255,.22); color: #fff; }
+.banner .btn + .btn { margin-left: var(--sp-2); }
+.listing-note { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .type-grid { grid-template-columns: repeat(2, 1fr); }
+  .steps-grid, .trust-grid { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .hero-search { flex-direction: column; }
+  .hero-search-divider { width: auto; height: 1px; margin: 0 var(--sp-3); }
+  .hero-search .btn { padding: var(--sp-3) var(--sp-6); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .hero-stats { gap: var(--sp-5); }
+  /* the filter bar stacks vertically here, so sizes must not come from flex-basis */
+  .filter-bar { flex-direction: column; align-items: stretch; }
+  .filter-bar .form-control, .filter-search { flex: 0 0 auto; width: 100%; min-width: 0; }
+  .filter-bar .btn { width: 100%; }
+}
+@media (max-width: 520px) {
+  .type-grid { gap: var(--sp-3); }
+  .type-tile .type-label { font-size: var(--text-base); left: 12px; bottom: 10px; }
+  .type-tile .type-label small { display: none; }
+  .landing-nav-inner .nav-brand { font-size: 15px; white-space: nowrap; gap: var(--sp-2); }
+  .footer-grid { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; gap: var(--sp-2); text-align: center; }
+  .landing-nav-inner .nav-actions .btn-primary { display: none; }   /* Sign In stays; the hero has the landlord button */
+}

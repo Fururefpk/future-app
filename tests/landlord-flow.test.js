@@ -13,9 +13,12 @@ jest.mock('../models/Property', () => ({
   findByIdAndUpdate: jest.fn(async () => ({})),
 }));
 jest.mock('../models/Inquiry', () => ({}));
+jest.mock('../models/Setting', () => ({ findOne: jest.fn(() => ({ lean: async () => null })) }));
 jest.mock('../middleware/upload', () => ({ deleteCloudinaryImage: jest.fn() }));
 
 const Property = require('../models/Property');
+const Setting = require('../models/Setting');
+const flags = require('../config/flags');
 const ctrl = require('../controllers/propertyController');
 const { requireVerified } = require('../middleware/auth');
 
@@ -29,6 +32,7 @@ const body = { name: '3-Bed House', address: '12 Palm St', city: 'Kumasi', price
 const landlord = { _id: 'L1', role: 'landlord' };
 
 afterEach(() => {
+  flags.clearCache();
   delete process.env.AUTO_APPROVE_LISTINGS;
   delete process.env.REQUIRE_VERIFICATION;
   jest.clearAllMocks();

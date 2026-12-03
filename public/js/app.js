@@ -46,6 +46,7 @@ window.FPH.app = (() => {
     window.addEventListener('fph:session-expired', () => {
       FPH.toast.warning('Session expired. Please sign in again.');
       showLanding();
+      openAuth('login');
     });
     window.addEventListener('fph:logout', showLanding);
   }
@@ -57,8 +58,9 @@ window.FPH.app = (() => {
       heroSearchIcon:  'search',     filterSearchIcon:'search',
       step1Icon:       'user',       step2Icon:       'search',
       step3Icon:       'check-circle',
-      trustIcon1:      'id',         trustIcon2:      'camera',
-      trustIcon3:      'shield',     trustIcon4:      'credit-card',
+      trustIcon1:      'building',   trustIcon2:      'message-square',
+      trustIcon3:      'credit-card',trustIcon4:      'tool',
+      authCloseIcon:   'close',
       notifBtnIcon:    'bell',       logoutIcon:      'log-out',
       menuToggleIcon:  'menu',       mobileMenuIcon:  'menu',
       propDetailCloseIcon: 'close',  propCloseIcon:   'close',
@@ -88,30 +90,36 @@ window.FPH.app = (() => {
   }
 
   /* ── Landing page ──────────────────────────────────────── */
+  let _landingLoaded = false;
   function showLanding() {
     const authOverlay = document.getElementById('authOverlay');
+    const landing     = document.getElementById('landingPage');
     const header      = document.getElementById('header');
     const dashboard   = document.getElementById('dashboard');
 
-    if (authOverlay) authOverlay.classList.add('active');
     if (header) header.classList.remove('visible');
     if (dashboard) dashboard.style.display = 'none';
+
+    if (landing) {
+      landing.classList.add('active');
+      if (authOverlay) authOverlay.classList.remove('active');   // sign-in opens when asked for
+      if (!_landingLoaded) { _landingLoaded = true; _animateStats(); _loadFeaturedProperties(); }
+    } else if (authOverlay) {
+      authOverlay.classList.add('active');
+    }
 
     switchAuthTab('login');
   }
 
+  // Shows the real number of live listings; stays hidden while there are none
   async function _animateStats() {
+    const wrap = document.getElementById('heroStats');
+    if (!wrap) return;
     try {
       const d = await FPH.api.get('/properties', { params: { limit: 1 }, auth: false });
-      const total = d?.data?.total || 124;
-      _countUp('statListings',  total,  800);
-      _countUp('statLandlords', Math.floor(total * 0.4) + 10, 800);
-      _countUp('statTenants',   Math.floor(total * 1.5) + 50, 800);
-    } catch {
-      _countUp('statListings',  124, 800);
-      _countUp('statLandlords', 61,  800);
-      _countUp('statTenants',   186, 800);
-    }
+      const total = d?.data?.total || 0;
+      if (total > 0) { wrap.hidden = false; _countUp('statListings', total, 800); }
+    } catch (_) { /* keep it hidden */ }
   }
 
   function _countUp(id, target, duration) {
@@ -144,11 +152,20 @@ window.FPH.app = (() => {
       if (_propertiesPage === 1) grid.innerHTML = '';
 
       if (!props.length && _propertiesPage === 1) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
-          <div class="empty-icon">${I('building')}</div>
-          <div class="empty-title">No Properties Found</div>
-          <div class="empty-desc">Try adjusting your search filters.</div>
-        </div>`;
+        const filtered = Object.values(params).some(Boolean);
+        grid.innerHTML = filtered
+          ? `<div class="empty-state" style="grid-column:1/-1">
+              <div class="empty-icon">${I('building')}</div>
+              <div class="empty-title">No Properties Found</div>
+              <div class="empty-desc">Try adjusting your search filters.</div>
+              <button class="btn btn-outline" data-action="FPH.app.clearFilters">Clear filters</button>
+            </div>`
+          : `<div class="empty-state" style="grid-column:1/-1">
+              <div class="empty-icon">${I('building')}</div>
+              <div class="empty-title">No listings yet</div>
+              <div class="empty-desc">New properties appear here as soon as landlords add them. Have a property to rent out?</div>
+              <button class="btn btn-primary" data-action="openRegisterAs" data-value="landlord">List your property</button>
+            </div>`;
       } else {
         props.forEach(p => {
           const card = document.createElement('div');
@@ -174,6 +191,15 @@ window.FPH.app = (() => {
     }
   }
 
+  // Shown when a listing has no photo of its own yet
+  const FALLBACK_IMG = {
+    apartment:  '/images/apartment-block.svg',
+    house:      '/images/modern-house.svg',
+    studio:     '/images/studio.svg',
+    office:     '/images/office-building.svg',
+    commercial: '/images/office-building.svg',
+  };
+
   function _renderPropertyCard(p) {
     const img = p.images?.[0]?.url;
     const price = FPH.utils.formatGHS(p.price);
@@ -186,7 +212,9 @@ window.FPH.app = (() => {
         ? `<div class="property-img" style="background-image:url('${FPH.utils.escapeAttr(img)}')">
              ${p.featured ? `<div class="property-badge"><span class="badge badge-primary">Featured</span></div>` : ''}
            </div>`
-        : `<div class="property-img-placeholder">${I('building')}</div>`}
+        : `<div class="property-img" style="background-image:url('${FALLBACK_IMG[p.propertyType] || FALLBACK_IMG.apartment}')">
+             <span class="photo-chip">Photo coming soon</span>
+           </div>`}
       <div class="property-body">
         <div class="property-price">${price}<span>/month</span></div>
         <div class="property-name">${name}</div>
@@ -205,21 +233,30 @@ window.FPH.app = (() => {
   }
 
   function doSearch(e) {
-    e.preventDefault();
-    _propertiesPage = 1;
-    const city  = document.getElementById('heroCity')?.value;
-    const type  = document.getElementById('heroType')?.value;
-    const price = document.getElementById('heroMaxPrice')?.value;
-    const params = {};
-    if (city)  params.city = city;
-    if (type)  params.propertyType = type;
-    if (price) params.maxPrice = price;
+    if (e && e.preventDefault) e.preventDefault();
+    // Copy the hero search into the filter bar so "Load more" keeps the same filters
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    set('filterCity', document.getElementById('heroCity')?.value);
+    set('filterType', document.getElementById('heroType')?.value);
+    const hero = Number(document.getElementById('heroMaxPrice')?.value);
+    const sel  = document.getElementById('filterPrice');
+    if (sel) {
+      // pick the smallest budget option that covers the typed amount
+      const opt = [...sel.options].map(o => Number(o.value)).filter(Boolean).sort((a, b) => a - b).find(v => v >= hero);
+      sel.value = hero > 0 && opt ? String(opt) : '';
+    }
     document.getElementById('properties')?.scrollIntoView({ behavior: 'smooth' });
-    _loadFeaturedProperties(params);
+    applyFilters();
   }
 
-  function applyFilters() {
-    _propertiesPage = 1;
+  function browseType(type) {
+    const el = document.getElementById('filterType');
+    if (el) el.value = type || '';
+    document.getElementById('properties')?.scrollIntoView({ behavior: 'smooth' });
+    applyFilters();
+  }
+
+  function _filterParams() {
     const params = {};
     const search = document.getElementById('filterSearch')?.value?.trim();
     const city   = document.getElementById('filterCity')?.value;
@@ -231,7 +268,12 @@ window.FPH.app = (() => {
     if (type)   params.propertyType = type;
     if (price)  params.maxPrice  = price;
     if (beds)   params.minRooms  = beds;
-    _loadFeaturedProperties(params);
+    return params;
+  }
+
+  function applyFilters() {
+    _propertiesPage = 1;
+    _loadFeaturedProperties(_filterParams());
   }
 
   function clearFilters() {
@@ -245,7 +287,7 @@ window.FPH.app = (() => {
 
   function loadMoreProperties() {
     _propertiesPage++;
-    applyFilters();
+    _loadFeaturedProperties(_filterParams());
   }
 
   async function viewProperty(id) {
@@ -258,7 +300,7 @@ window.FPH.app = (() => {
       const d = await FPH.api.get(`/properties/${id}`, { auth: false });
       const p = d?.data?.property || d?.data || {};
       const imgs = p.images || [];
-      const mainImg = imgs[0]?.url;
+      const mainImg = imgs[0]?.url || FALLBACK_IMG[p.propertyType] || FALLBACK_IMG.apartment;
       const price = FPH.utils.formatGHS(p.price);
       body.innerHTML = `
         <div class="property-detail-header">
@@ -319,7 +361,7 @@ window.FPH.app = (() => {
     document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
     const titles = {
       login:    ['Sign in to your account',  'Welcome back. Enter your credentials to continue.'],
-      register: ['Create your account',       'Just the basics. Verify your identity from Settings after sign-up.'],
+      register: ['Create your account',       'Just the basics. You can start right away; identity verification is optional.'],
     };
     const [t, s] = titles[tab] || titles.login;
     const titleEl    = document.getElementById('authTitle');
@@ -459,7 +501,7 @@ window.FPH.app = (() => {
   return {
     init, showLanding, openAuth, closeAuth, switchAuthTab,
     handleLogin, handleRegister, handleLogout, handlePasskeyLogin,
-    showForgotPassword, doSearch, applyFilters, clearFilters,
+    showForgotPassword, doSearch, browseType, applyFilters, clearFilters,
     loadMoreProperties, viewProperty, inquireProperty,
   };
 })();

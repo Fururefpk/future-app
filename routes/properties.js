@@ -20,7 +20,7 @@ const { propertyUploader } = require('../middleware/upload');
  * Full-text search + filters: ?city=Accra&type=apartment&minPrice=1000
  * &maxPrice=5000&beds=3&baths=2&page=1&limit=12&sort=price_asc
  */
-router.get('/', propertyController.getAllProperties);
+router.get('/', optionalAuth, propertyController.getAllProperties);
 
 /**
  * GET /properties/featured

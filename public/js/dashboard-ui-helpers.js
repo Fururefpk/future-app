@@ -193,6 +193,7 @@ window.FPH.dashboardUIHelpers = (() => {
               <td>${esc(p.city||'')}</td>
               <td>${ghs(p.price)}</td>
               <td>${p.status==='approved' ? '<span class="badge badge-success">Live</span>' : statusBadge(p.status)}
+                  ${p.status==='pending' ? '<div class="listing-note">Waiting for admin approval</div>' : ''}
                   ${p.status==='rejected' && p.rejectionReason ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">${esc(p.rejectionReason)}</div>` : ''}</td>
               <td style="color:var(--gray-500);font-size:13px;">${dt(p.createdAt)}</td>
               <td><div class="table-actions">

@@ -15,6 +15,9 @@ window.FPH.admin = (() => {
   async function getPendingProperties(params) { return api.get('/admin/properties/pending',{params}); }
   async function reviewProperty(id,decision,reason) { return api.patch(`/admin/properties/${id}/review`,{decision,reason}); }
   async function getAllProperties(params) { return api.get('/admin/properties',{params}); }
+  async function getSettings()             { return api.get('/admin/settings'); }
+  async function updateSettings(body)      { return api.put('/admin/settings', body); }
+  async function approveAllPending()       { return api.post('/admin/properties/approve-all', {}); }
   async function removeProperty(id)      { return api.del(`/admin/properties/${id}`); }
 
   // Users
@@ -41,6 +44,7 @@ window.FPH.admin = (() => {
   return {
     getDashboard, getStats, getActivity, getHealth, getAuditLog,
     getPendingProperties, reviewProperty, getAllProperties, removeProperty,
+    getSettings, updateSettings, approveAllPending,
     getUsers, getUserDetail, setUserActive, changeUserRole, bulkUserAction,
     getPendingVerifications, getVerificationStats, reviewVerification, overrideVerification,
     requireAdmin,

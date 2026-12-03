@@ -9,6 +9,8 @@ const Biometric   = require('../models/Biometric');
 const AuditLog    = require('../models/AuditLog');
 const Email       = require('../utils/email');
 const { getDBHealth } = require('../config/database');
+const Setting     = require('../models/Setting');
+const flags       = require('../config/flags');
 
 const ok  = (res, data, s = 200) => res.status(s).json({ success: true,  data });
 const err = (res, msg,  s = 400) => res.status(s).json({ success: false, message: msg });
@@ -137,7 +139,8 @@ exports.reviewProperty = async (req, res, next) => {
 
     await AuditLog.create({
       admin: req.user._id, action: `Property ${decision}`,
-      target: property._id.toString(), details: reason || '',
+      target: { type: 'Property', id: property._id },
+      payload: { name: property.name, reason: reason || '' },
     });
 
     // Notify landlord
@@ -148,6 +151,56 @@ exports.reviewProperty = async (req, res, next) => {
 };
 
 // ── Properties: list all ───────────────────────────────────────
+// ── Listing approval mode + bulk approve ───────────────────────
+exports.getSettings = async (req, res, next) => {
+  try {
+    const [autoApprove, pendingListings] = await Promise.all([
+      flags.shouldAutoApprove(),
+      Property.countDocuments({ status: 'pending', isDeleted: false }),
+    ]);
+    ok(res, { settings: { requireListingApproval: !autoApprove }, pendingListings });
+  } catch (e) { next(e); }
+};
+
+exports.updateSettings = async (req, res, next) => {
+  try {
+    const { requireListingApproval } = req.body;
+    if (typeof requireListingApproval !== 'boolean') {
+      return err(res, 'requireListingApproval must be true or false');
+    }
+    await Setting.findOneAndUpdate(
+      { key: 'listingApproval' },
+      { $set: { value: { required: requireListingApproval }, updatedBy: req.user._id } },
+      { upsert: true, new: true },
+    );
+    flags.clearCache();
+    await AuditLog.create({
+      admin: req.user._id, action: 'Listing approval mode changed',
+      payload: { requireListingApproval },
+    });
+    ok(res, {
+      settings: { requireListingApproval },
+      message: requireListingApproval
+        ? 'New listings now wait for your approval.'
+        : 'New listings now go live immediately.',
+    });
+  } catch (e) { next(e); }
+};
+
+exports.approveAllPending = async (req, res, next) => {
+  try {
+    const r = await Property.updateMany(
+      { status: 'pending', isDeleted: false },
+      { $set: { status: 'approved', approvedAt: new Date(), approvedBy: req.user._id, rejectionReason: null } },
+    );
+    await AuditLog.create({
+      admin: req.user._id, action: 'Property approved',
+      payload: { bulk: true, count: r.modifiedCount },
+    });
+    ok(res, { approved: r.modifiedCount, message: `${r.modifiedCount} listing(s) approved` });
+  } catch (e) { next(e); }
+};
+
 exports.listAllProperties = async (req, res, next) => {
   try {
     const { status, city, page = 1, limit = 20 } = req.query;
@@ -155,13 +208,17 @@ exports.listAllProperties = async (req, res, next) => {
     if (status) query.status = status;
     if (city)   query.city   = new RegExp(city, 'i');
     const skip = (Number(page) - 1) * Number(limit);
-    const [properties, total] = await Promise.all([
+    const base = { isDeleted: false };
+    const [properties, total, pending, approved, rejected] = await Promise.all([
       Property.find(query)
         .populate('landlord','firstName lastName email')
         .sort('-createdAt').skip(skip).limit(Number(limit)).lean(),
       Property.countDocuments(query),
+      Property.countDocuments({ ...base, status: 'pending' }),
+      Property.countDocuments({ ...base, status: 'approved' }),
+      Property.countDocuments({ ...base, status: 'rejected' }),
     ]);
-    ok(res, { properties, total });
+    ok(res, { properties, total, counts: { pending, approved, rejected } });
   } catch (e) { next(e); }
 };
 

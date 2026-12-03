@@ -4,9 +4,7 @@
  */
 'use strict';
 
-// Bump this whenever the application shell changes so previously installed
-// workers cannot combine an old page or script with a new deployment.
-const CACHE_NAME    = 'fph-v5';
+const CACHE_NAME    = 'fph-v3';   // bumped: clears files cached by older versions
 const API_CACHE     = 'fph-api-v1';
 const OFFLINE_PAGE  = '/404.html';
 
@@ -21,18 +19,16 @@ const PRECACHE_ASSETS = [
   '/js/biometric.js',
   '/js/dashboard.js',
   '/404.html',
+  'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;700&display=swap',
 ];
 
 // ── Install: pre-cache all static assets ──────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      // A transient failure must not prevent the worker from activating.
-      .then(cache => Promise.all(PRECACHE_ASSETS.map(asset =>
-        cache.add(asset).catch(() => undefined)
-      )))
+      .then(cache => cache.addAll(PRECACHE_ASSETS))
       .then(() => self.skipWaiting())
-      .catch(e => console.warn('SW installation error:', e.message))
+      .catch(e => console.warn('SW precache error:', e.message))
   );
 });
 
@@ -64,16 +60,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never serve a cached HTML route while online. This prevents a route that
-  // was corrected in a new deployment from being masked by an older shell.
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request, CACHE_NAME));
+  // Images and fonts rarely change → cache-first (fast, works offline).
+  if (url.pathname.startsWith('/images/') || url.hostname.includes('fonts.g')) {
+    event.respondWith(cacheFirst(request));
     return;
   }
 
-  // Static assets → Cache-first
-  event.respondWith(cacheFirst(request));
+  // Pages, scripts and styles → network-first, so a new deploy reaches users
+  // straight away. The cache is only the offline fallback.
+  event.respondWith(staticNetworkFirst(request));
 });
+
+async function staticNetworkFirst(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE_NAME);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    if (request.mode === 'navigate') {
+      return (await caches.match(OFFLINE_PAGE)) || (await caches.match('/index.html')) || new Response('Offline', { status: 503 });
+    }
+    return new Response('Offline', { status: 503 });
+  }
+}
 
 // ── Cache-first strategy ──────────────────────────────────────
 async function cacheFirst(request) {
@@ -97,11 +111,11 @@ async function cacheFirst(request) {
 }
 
 // ── Network-first strategy ────────────────────────────────────
-async function networkFirst(request, cacheName = API_CACHE) {
+async function networkFirst(request) {
   try {
     const response = await fetch(request);
     if (response.ok) {
-      const cache = await caches.open(cacheName);
+      const cache = await caches.open(API_CACHE);
       cache.put(request, response.clone());
     }
     return response;
