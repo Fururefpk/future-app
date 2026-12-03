@@ -26,6 +26,13 @@ test('the property illustrations are valid SVG and small enough for mobile data'
   });
 });
 
+test('category illustrations load eagerly without browser lazy-load placeholders', () => {
+  const html = read('index.html');
+  const categoryImages = [...html.matchAll(/<img\b[^>]*src="\/images\/(?:apartment-block|modern-house|studio|office-building)\.svg"[^>]*>/g)];
+  expect(categoryImages).toHaveLength(4);
+  categoryImages.forEach(([tag]) => expect(tag).toMatch(/\bloading="eager"/));
+});
+
 test('Vercel serves /images/* instead of returning index.html', () => {
   const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   const idx = v.routes.findIndex(r => r.src === '/images/(.*)');
