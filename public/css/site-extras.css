@@ -87,6 +87,13 @@
 .chip.active.alert .count { background: rgba(255,255,255,.22); color: #fff; }
 .banner .btn + .btn { margin-left: var(--sp-2); }
 .listing-note { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+.admin-photo-cell { min-width: 112px; }
+.admin-photo-thumb { display: block; width: 64px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); }
+.admin-photo-details { margin-top: 4px; font-size: 11px; }
+.admin-photo-details summary { color: var(--primary); cursor: pointer; white-space: nowrap; }
+.admin-photo-links { display: grid; gap: 4px; padding: 6px 0; }
+.admin-photo-links a { color: var(--primary); white-space: nowrap; }
+.admin-no-photos { color: var(--gray-500); font-size: 12px; white-space: nowrap; }
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 900px) {

@@ -28,7 +28,7 @@ const PropertySchema = new mongoose.Schema({
   images:   { type: [imageSchema], default: [] },
   landlord: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 
-  // Live immediately unless AUTO_APPROVE_LISTINGS=false (see config/flags.js).
+  // Pending by default unless AUTO_APPROVE_LISTINGS=true (see config/flags.js).
   status:          { type: String, enum: ['pending','approved','rejected'],
                      default: () => (flags.autoApproveListings() ? 'approved' : 'pending') },
   rejectionReason: { type: String, default: null },

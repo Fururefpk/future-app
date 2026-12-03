@@ -65,4 +65,7 @@ test('service worker no longer serves old scripts forever', () => {
   const sw = read('sw.js');
   expect(sw).not.toMatch(/'fph-v2'/);
   expect(sw).toContain('staticNetworkFirst');
+  expect(sw).toContain("const OFFLINE_PAGE  = '/index.html'");
+  expect(sw).not.toMatch(/const PRECACHE_ASSETS[\s\S]*?'\/404\.html'/);
+  expect(sw).not.toContain('cache.addAll(PRECACHE_ASSETS)');
 });

@@ -60,8 +60,7 @@ router.get('/:id', optionalAuth, propertyController.getPropertyById);
 /**
  * POST /properties
  * Create a new listing. Accepts up to 8 images.
- * Goes live immediately (AUTO_APPROVE_LISTINGS, default on); admins can take
- * it down afterwards. With AUTO_APPROVE_LISTINGS=false it starts 'pending'.
+ * Starts pending by default; set AUTO_APPROVE_LISTINGS=true to publish instantly.
  */
 router.post(
   '/',

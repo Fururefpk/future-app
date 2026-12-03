@@ -14,7 +14,7 @@ window.FPH.dashboard = (() => {
   const TAB_LABELS = {
     overview:'Overview', listings:'My Listings', tenancies:'Tenancies',
     rent:'Rent & Invoices', maintenance:'Maintenance', inquiries:'Inquiries',
-    settings:'Settings', properties:'Properties', users:'Users',
+    settings:'Settings', properties:'Listings & approvals', users:'Users',
     verifications:'Verifications', audit:'Audit Log',
   };
 

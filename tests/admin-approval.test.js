@@ -39,10 +39,10 @@ beforeEach(() => { mockSetting = null; flags.clearCache(); jest.clearAllMocks();
 afterEach(() => { delete process.env.AUTO_APPROVE_LISTINGS; });
 
 describe('admin chooses how new listings are handled', () => {
-  it('defaults to publishing instantly', async () => {
+  it('defaults to requiring admin review', async () => {
     const res = mockRes();
     await admin.getSettings({}, res, jest.fn());
-    expect(res.json.mock.calls[0][0].data.settings.requireListingApproval).toBe(false);
+    expect(res.json.mock.calls[0][0].data.settings.requireListingApproval).toBe(true);
   });
 
   it('"I approve first" is saved, takes effect at once, and is audited', async () => {

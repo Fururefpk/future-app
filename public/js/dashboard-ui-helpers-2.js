@@ -11,6 +11,15 @@ window.FPH.dashboardUIHelpers2 = (() => {
   const badge  = s => FPH.dashboardUIHelpers.statusBadge(s);
   const empty  = (icon,t,d,a) => FPH.dashboardUIHelpers.emptyState(icon,t,d,a);
   const header = (t,s,a) => FPH.dashboardUIHelpers.panelHeader(t,s,a);
+  const photoUrl = value => {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const url = new URL(value, window.location.origin);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch {
+      return '';
+    }
+  };
 
   /* ── Inquiries / Chat ──────────────────────────────────── */
   function renderInquiries(data) {
@@ -167,7 +176,7 @@ window.FPH.dashboardUIHelpers2 = (() => {
     }[filter] || ['building', 'No listings', ''];
 
     return `
-      ${header('Property Listings', 'Approve new listings, or take down any that break the rules.')}
+      ${header('Listings & approvals', 'Review submitted property details and photos, then approve or take down listings.')}
 
       <div class="approval-card">
         <div>
@@ -199,10 +208,26 @@ window.FPH.dashboardUIHelpers2 = (() => {
       ${props.length === 0
         ? empty(emptyMsg[0], emptyMsg[1], emptyMsg[2])
         : `<div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Property</th><th>Landlord</th><th>City</th><th>Price</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Property</th><th>Photos</th><th>Landlord</th><th>City</th><th>Price</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
             <tbody>${props.map(p => `<tr>
               <td><div style="font-weight:500;">${esc(p.name||'')}</div>
                   <div style="font-size:12px;color:var(--gray-500);">${esc(cap(p.propertyType||''))}</div></td>
+              <td>${(() => {
+                const photos = (Array.isArray(p.images) ? p.images : []).map(image => photoUrl(image?.url)).filter(Boolean);
+                if (!photos.length) return '<span class="admin-no-photos">No photos uploaded</span>';
+                const alt = esc(`${p.name || 'Property'} photo`);
+                return `<div class="admin-photo-cell">
+                  <a href="${esc(photos[0])}" target="_blank" rel="noopener noreferrer" aria-label="Open first property photo">
+                    <img class="admin-photo-thumb" src="${esc(photos[0])}" alt="${alt}" width="64" height="48">
+                  </a>
+                  <details class="admin-photo-details">
+                    <summary>View ${photos.length} photo${photos.length === 1 ? '' : 's'}</summary>
+                    <div class="admin-photo-links">${photos.map((url, index) =>
+                      `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open photo ${index + 1}</a>`
+                    ).join('')}</div>
+                  </details>
+                </div>`;
+              })()}</td>
               <td><div style="font-size:13px;">${esc((p.landlord?.firstName||'')+' '+(p.landlord?.lastName||''))}</div>
                   <div style="font-size:11px;color:var(--gray-400);">${esc(p.landlord?.email||'')}</div></td>
               <td>${esc(p.city||'')}</td>

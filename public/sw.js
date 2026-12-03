@@ -4,31 +4,43 @@
  */
 'use strict';
 
-const CACHE_NAME    = 'fph-v3';   // bumped: clears files cached by older versions
+const CACHE_NAME    = 'fph-v4';
 const API_CACHE     = 'fph-api-v1';
-const OFFLINE_PAGE  = '/404.html';
+const OFFLINE_PAGE  = '/index.html';
 
-// Static assets to pre-cache on install
+// Core app shell assets to pre-cache on install
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
+  '/dashboard.html',
   '/css/styles.css',
+  '/css/site-extras.css',
   '/js/config.js',
   '/js/app.js',
   '/js/auth.js',
   '/js/biometric.js',
   '/js/dashboard.js',
-  '/404.html',
-  'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;700&display=swap',
 ];
 
 // ── Install: pre-cache all static assets ──────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_ASSETS))
-      .then(() => self.skipWaiting())
-      .catch(e => console.warn('SW precache error:', e.message))
+      .then(async cache => {
+        await Promise.all(PRECACHE_ASSETS.map(async asset => {
+          try {
+            const response = await fetch(asset);
+            if (!response.ok) {
+              console.warn(`SW precache skipped ${asset}: HTTP ${response.status}`);
+              return;
+            }
+            await cache.put(asset, response);
+          } catch (error) {
+            console.warn(`SW precache skipped ${asset}: ${error.message}`);
+          }
+        }));
+        return self.skipWaiting();
+      })
   );
 });
 
@@ -83,7 +95,7 @@ async function staticNetworkFirst(request) {
     const cached = await caches.match(request);
     if (cached) return cached;
     if (request.mode === 'navigate') {
-      return (await caches.match(OFFLINE_PAGE)) || (await caches.match('/index.html')) || new Response('Offline', { status: 503 });
+      return (await caches.match(OFFLINE_PAGE)) || new Response('Offline', { status: 503 });
     }
     return new Response('Offline', { status: 503 });
   }
@@ -104,7 +116,7 @@ async function cacheFirst(request) {
   } catch {
     // Offline fallback for navigation requests
     if (request.mode === 'navigate') {
-      return caches.match(OFFLINE_PAGE) || caches.match('/index.html');
+      return (await caches.match(OFFLINE_PAGE)) || new Response('Offline', { status: 503 });
     }
     return new Response('Offline', { status: 503 });
   }

@@ -90,6 +90,14 @@ EMAIL_FROM=Future Property Holdings <onboarding@resend.dev>
 AT_API_KEY=your_africastalking_api_key
 AT_USERNAME=your_africastalking_username
 
+# Persistent property photo uploads (Cloudinary)
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+
+# New listings require admin approval by default; set true to publish instantly
+AUTO_APPROVE_LISTINGS=false
+
 # Security
 BCRYPT_ROUNDS=12
 SESSION_SECRET=your_session_secret_key

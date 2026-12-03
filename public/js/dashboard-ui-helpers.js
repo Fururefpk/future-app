@@ -82,6 +82,7 @@ window.FPH.dashboardUIHelpers = (() => {
     const s = data?.data?.stats || {};
     const recent = data?.data?.recentUsers || [];
     const props  = data?.data?.recentProperties || [];
+    const pending = Number(s.properties?.pending || 0);
 
     return `
       ${panelHeader('Platform Overview', 'Real-time statistics and recent activity')}
@@ -91,6 +92,10 @@ window.FPH.dashboardUIHelpers = (() => {
         ${statCard('list',     'Active Tenancies', s.tenancies?.active || 0,   `${s.tenancies?.total||0} total`, 'amber')}
         ${statCard('shield',   'Pending Verif.',   s.verifications?.pending||0,'awaiting review', 'red')}
       </div>
+      ${pending ? `<div class="banner banner-warning" role="status">
+        <div class="banner-content">${I('clock')} ${pending} listing${pending === 1 ? ' is' : 's are'} waiting for admin approval.</div>
+        <button class="btn btn-primary btn-sm" data-action="FPH.adminUI.filterProperties" data-value="pending">Review pending listings</button>
+      </div>` : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:8px;">
         <div class="card">
           <div class="card-header"><h3>Recent Registrations</h3></div>
@@ -112,7 +117,7 @@ window.FPH.dashboardUIHelpers = (() => {
         </div>
         <div class="card">
           <div class="card-header"><h3>Recent Listings</h3>
-            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="properties">View All</button>
+            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="properties">Listings &amp; approvals</button>
           </div>
           <div class="card-body" style="padding:0;">
             ${props.length

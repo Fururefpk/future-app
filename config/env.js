@@ -12,6 +12,9 @@ const RECOMMENDED_ENV_KEYS = [
   'CORS_ORIGIN',
   'ALLOWED_ORIGINS',
   'PORT',
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
 ];
 
 function getRequiredEnvKeys() {

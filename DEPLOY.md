@@ -57,6 +57,9 @@ vercel env add REFRESH_TOKEN_EXPIRE # e.g. 7d
 vercel env add RESEND_API_KEY       # from step 2
 vercel env add AT_API_KEY           # from step 3
 vercel env add AT_USERNAME          # from step 3
+vercel env add CLOUDINARY_CLOUD_NAME
+vercel env add CLOUDINARY_API_KEY
+vercel env add CLOUDINARY_API_SECRET
 vercel env add MASTER_KEY           # a strong secret for admin bootstrap
 vercel env add APP_URL              # https://futurepropertyholdings.vercel.app
 vercel env add NODE_ENV             # production

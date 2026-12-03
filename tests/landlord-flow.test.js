@@ -1,6 +1,6 @@
 /**
  * Landlord posting flow — no database needed (models are mocked).
- * Covers: listings go live immediately, landlords see their own listings,
+ * Covers: listings wait for admin approval by default, landlords see their own listings,
  * non-public listings are hidden from visitors, and verification is optional.
  */
 process.env.JWT_SECRET = 'test-jwt-secret';
@@ -39,20 +39,20 @@ afterEach(() => {
 });
 
 describe('creating a listing', () => {
-  it('publishes immediately by default (no admin approval)', async () => {
+  it('waits for admin approval by default', async () => {
     const res = mockRes();
     await ctrl.createProperty({ body, user: landlord, files: [] }, res, jest.fn());
     const doc = Property.create.mock.calls[0][0];
-    expect(doc.status).toBe('approved');
-    expect(doc.approvedAt).toBeInstanceOf(Date);
+    expect(doc.status).toBe('pending');
+    expect(doc.approvedAt).toBeNull();
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json.mock.calls[0][0].data.message).toMatch(/live/i);
+    expect(res.json.mock.calls[0][0].data.message).toMatch(/admin approval/i);
   });
 
-  it('can be switched back to pre-approval with AUTO_APPROVE_LISTINGS=false', async () => {
-    process.env.AUTO_APPROVE_LISTINGS = 'false';
+  it('can be configured to publish immediately', async () => {
+    process.env.AUTO_APPROVE_LISTINGS = 'true';
     await ctrl.createProperty({ body, user: landlord, files: [] }, mockRes(), jest.fn());
-    expect(Property.create.mock.calls[0][0].status).toBe('pending');
+    expect(Property.create.mock.calls[0][0].status).toBe('approved');
   });
 
   it('does not crash on malformed amenities and keeps 0-bedroom studios', async () => {
@@ -75,6 +75,14 @@ describe('creating a listing', () => {
     const res = mockRes();
     await ctrl.createProperty({ body, user: landlord, files: [], uploadWarning: 'no photos' }, res, jest.fn());
     expect(res.json.mock.calls[0][0].data.warning).toBe('no photos');
+  });
+
+  it('saves uploaded photo URLs with the listing for admin review', async () => {
+    const files = [{ path: 'https://res.cloudinary.com/demo/property.jpg', filename: 'fph/properties/p1' }];
+    await ctrl.createProperty({ body, user: landlord, files }, mockRes(), jest.fn());
+    expect(Property.create.mock.calls[0][0].images).toEqual([
+      { url: files[0].path, publicId: files[0].filename },
+    ]);
   });
 });
 
