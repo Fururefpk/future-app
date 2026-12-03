@@ -31,7 +31,7 @@ window.FPH.maintenance = (() => {
   }
 
   async function create(payload, images = []) {
-    Cache.del('maintenance:mine:{}');
+    Cache.delPrefix('maintenance:mine:');
     const fd = new FormData();
     Object.entries(payload).forEach(([k, v]) => fd.append(k, v));
     images.forEach(img => fd.append('images', img));
@@ -40,12 +40,13 @@ window.FPH.maintenance = (() => {
 
   async function update(id, payload) {
     Cache.del('maintenance:' + id);
-    Cache.del('maintenance:mine:{}');
+    Cache.delPrefix('maintenance:mine:');
     return api.patch('/maintenance/' + id, payload);
   }
 
   async function addImages(id, images) {
     Cache.del('maintenance:' + id);
+    Cache.delPrefix('maintenance:mine:');
     const fd = new FormData();
     images.forEach(img => fd.append('images', img));
     return api.upload('POST', `/maintenance/${id}/images`, fd);
@@ -53,10 +54,13 @@ window.FPH.maintenance = (() => {
 
   async function removeImage(id, imageId) {
     Cache.del('maintenance:' + id);
+    Cache.delPrefix('maintenance:mine:');
     return api.del(`/maintenance/${id}/images/${imageId}`);
   }
 
   async function rateRequest(id, rating, comment = '') {
+    Cache.del('maintenance:' + id);
+    Cache.delPrefix('maintenance:mine:');
     return api.post(`/maintenance/${id}/rating`, { rating, comment });
   }
 

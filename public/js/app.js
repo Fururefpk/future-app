@@ -64,6 +64,7 @@ window.FPH.app = (() => {
       notifBtnIcon:    'bell',       logoutIcon:      'log-out',
       menuToggleIcon:  'menu',       mobileMenuIcon:  'menu',
       propDetailCloseIcon: 'close',  propCloseIcon:   'close',
+      tenancyDetailCloseIcon: 'close', maintenanceDetailCloseIcon: 'close',
       invoiceCloseIcon:'close',      payCloseIcon:    'close',
       maintCloseIcon:  'close',      inqCloseIcon:    'close',
       threadCloseIcon: 'close',      biometricCloseIcon: 'close',

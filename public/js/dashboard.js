@@ -83,11 +83,25 @@ window.FPH.dashboard = (() => {
           } else {
             const results = await Promise.allSettled([
               FPH.tenancies.getMine({limit:5}),
+              FPH.tenancies.getMine({status:'active',limit:1}),
+              FPH.tenancies.getMine({status:'pending',limit:5}),
               FPH.rent.myInvoices({limit:5}),
+              FPH.rent.myInvoices({status:'unpaid',limit:5}),
+              FPH.rent.myInvoices({status:'overdue',limit:5}),
+              FPH.maintenance.myRequests({limit:5}),
+              FPH.maintenance.getStats(),
+              FPH.chat.getAll({limit:5}),
             ]);
             data = {
               tenancies: results[0].status==='fulfilled' ? results[0].value : null,
-              invoices:  results[1].status==='fulfilled' ? results[1].value : null,
+              activeTenancies: results[1].status==='fulfilled' ? results[1].value : null,
+              pendingTenancies: results[2].status==='fulfilled' ? results[2].value : null,
+              invoices: results[3].status==='fulfilled' ? results[3].value : null,
+              unpaidInvoices: results[4].status==='fulfilled' ? results[4].value : null,
+              overdueInvoices: results[5].status==='fulfilled' ? results[5].value : null,
+              maintenance: results[6].status==='fulfilled' ? results[6].value : null,
+              maintenanceStats: results[7].status==='fulfilled' ? results[7].value : null,
+              messages: results[8].status==='fulfilled' ? results[8].value : null,
             };
           }
           break;

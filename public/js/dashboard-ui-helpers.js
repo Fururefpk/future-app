@@ -61,15 +61,18 @@ window.FPH.dashboardUIHelpers = (() => {
 
   function verificationBanner(user) {
     const v = user?.verification;
+    const tenant = FPH.dashboard.getRole() === 'tenant';
     if (v?.status === 'verified') return '';
     if (v?.status === 'pending') {
       return `<div class="banner banner-info">
-        <div class="banner-content">${I('info')} Your identity verification is under review. We will notify you within 24-48 hours.</div>
+        <div class="banner-content">${I('info')} Your identity verification is under review. ${tenant ? 'You can browse properties while you wait.' : 'We will notify you within 24-48 hours.'}</div>
       </div>`;
     }
     return `<div class="banner banner-info">
-      <div class="banner-content">${I('info')} Identity verification is optional. You can post and manage listings right now; verify to earn a Verified badge.</div>
-      <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.openVerification">Verify (optional)</button>
+      <div class="banner-content">${I('info')} ${tenant
+        ? 'Verify your identity before requesting a tenancy or submitting maintenance requests.'
+        : 'Identity verification is optional. You can post and manage listings right now; verify to earn a Verified badge.'}</div>
+      <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.openVerification">${tenant ? 'Verify identity' : 'Verify (optional)'}</button>
     </div>`;
   }
 
@@ -144,31 +147,139 @@ window.FPH.dashboardUIHelpers = (() => {
 
   function renderTenantOverview(data, user) {
     const tenancies = data?.tenancies?.data?.tenancies || [];
-    const invoices  = data?.invoices?.data?.invoices   || [];
-    const overdue   = invoices.filter(i => i.status === 'overdue');
+    const pendingTenancies = data?.pendingTenancies?.data?.tenancies || tenancies.filter(t => t.status === 'pending');
+    const activeCount = Number(data?.activeTenancies?.data?.total ?? tenancies.filter(t => ['active','approved'].includes(t.status)).length);
+    const pendingCount = Number(data?.pendingTenancies?.data?.total ?? pendingTenancies.length);
+    const invoices = data?.invoices?.data?.invoices || [];
+    const unpaidInvoices = data?.unpaidInvoices?.data?.invoices || invoices.filter(i => i.status === 'unpaid');
+    const overdueInvoices = data?.overdueInvoices?.data?.invoices || invoices.filter(i => i.status === 'overdue');
+    const unpaidCount = Number(data?.unpaidInvoices?.data?.total ?? unpaidInvoices.length);
+    const overdueCount = Number(data?.overdueInvoices?.data?.total ?? overdueInvoices.length);
+    const outstandingInvoices = [...new Map([...overdueInvoices, ...unpaidInvoices].map(invoice => [invoice._id, invoice])).values()]
+      .sort((a, b) => (a.status === 'overdue' ? -1 : 0) - (b.status === 'overdue' ? -1 : 0)
+        || new Date(a.dueDate || 0) - new Date(b.dueDate || 0))
+      .slice(0, 5);
+    const maintenance = data?.maintenance?.data?.requests || [];
+    const maintenanceStats = data?.maintenanceStats?.data?.stats;
+    const maintenanceOpen = Array.isArray(maintenanceStats)
+      ? maintenanceStats.filter(stat => ['open','in_progress'].includes(stat._id)).reduce((total, stat) => total + Number(stat.count || 0), 0)
+      : maintenance.filter(item => ['open','in_progress'].includes(item.status)).length;
+    const messages = data?.messages?.data?.inquiries || [];
+    const unreadMessages = messages.reduce((total, message) => total + Number(message.unreadCount || 0), 0);
+    const maintenanceAction = '<button class="btn btn-primary btn-sm" data-action="FPH.maintenanceUI.openCreateModal">Report an issue</button>';
 
     return `
       ${verificationBanner(user)}
-      ${panelHeader(`Welcome back, ${esc(user?.firstName||'there')}`, 'Here is a summary of your account')}
+      ${panelHeader(`Welcome back, ${esc(user?.firstName||'there')}`, 'Stay on top of your home, rent, repairs and messages',
+        `<a class="btn btn-outline btn-sm" href="/index.html#properties">Browse homes</a>${activeCount ? '<button class="btn btn-primary btn-sm" data-action="FPH.maintenanceUI.openCreateModal">Report an issue</button>' : ''}`)}
       <div class="stats-grid">
-        ${statCard('list',     'My Tenancies', tenancies.length, tenancies.filter(t=>t.status==='active').length+' active', 'blue')}
-        ${statCard('receipt',  'Invoices',     invoices.length,  overdue.length+' overdue', overdue.length?'red':'green')}
-        ${statCard('shield-check','Verification', cap(user?.verification?.status||'unverified'), '', user?.verification?.status==='verified'?'green':'amber')}
+        ${statCard('list', 'Active Tenancies', activeCount, `${pendingCount} request${pendingCount === 1 ? '' : 's'} awaiting a decision`, 'blue', 'FPH.dashboardUI.goTo', 'tenancies')}
+        ${statCard('receipt', 'Rent to Pay', unpaidCount + overdueCount, `${overdueCount} overdue`, overdueCount ? 'red' : unpaidCount ? 'amber' : 'green', 'FPH.dashboardUI.goTo', 'rent')}
+        ${statCard('tool', 'Open Maintenance', maintenanceOpen, 'open or in progress', maintenanceOpen ? 'amber' : 'green', 'FPH.dashboardUI.goTo', 'maintenance')}
+        ${statCard('message-square', 'Unread Messages', unreadMessages, `${messages.length} recent conversations`, unreadMessages ? 'amber' : 'blue', 'FPH.dashboardUI.goTo', 'inquiries')}
       </div>
-      ${overdue.length ? `<div class="alert alert-danger">${I('alert-triangle')}
-        <div><div class="alert-title">Overdue Invoices</div>You have ${overdue.length} overdue invoice${overdue.length>1?'s':''} totalling ${ghs(overdue.reduce((s,i)=>s+(i.amount||0),0))}.
-        <a href="#" data-action="FPH.dashboardUI.goTo" data-value="rent" style="font-weight:600;">View and pay now</a></div></div>` : ''}
-      ${tenancies.length ? `<div class="card" style="margin-top:16px;">
-        <div class="card-header"><h3>Recent Tenancies</h3><button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="tenancies">View All</button></div>
-        <div class="card-body" style="padding:0;"><table class="data-table">
-          <thead><tr><th>Property</th><th>Status</th><th>Since</th><th></th></tr></thead>
-          <tbody>${tenancies.slice(0,5).map(t => `<tr>
-            <td><div style="font-weight:500;">${esc(t.property?.name||'Property')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(t.property?.city||'')}</div></td>
-            <td>${statusBadge(t.status)}</td>
-            <td style="color:var(--gray-500);font-size:13px;">${dt(t.createdAt)}</td>
-            <td>${t.status==='active'?actionBtn('Maintenance','FPH.dashboardUI.goTo','outline','maintenance'):''}
-            </td></tr>`).join('')}</tbody>
-        </table></div></div>` : ''}`;
+      ${overdueCount ? `<div class="alert alert-danger">${I('alert-triangle')}
+        <div><div class="alert-title">Rent payment overdue</div>You have ${overdueCount} overdue invoice${overdueCount === 1 ? '' : 's'}.</div>
+        <button class="btn btn-primary btn-sm" data-action="FPH.dashboardUI.goTo" data-value="rent">Pay rent</button>
+      </div>` : ''}
+      ${pendingCount ? `<div class="alert alert-info">${I('info')}
+        <div><div class="alert-title">Tenancy request awaiting a decision</div>${pendingCount} request${pendingCount === 1 ? ' is' : 's are'} still pending with the landlord.</div>
+        <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="tenancies">View requests</button>
+      </div>` : ''}
+      <div class="overview-tenant-grid">
+        <div class="card">
+          <div class="card-header"><h3>My Tenancies</h3>
+            ${tenancies.length
+              ? '<button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="tenancies">All tenancies</button>'
+              : '<a class="btn btn-primary btn-sm" href="/index.html#properties">Browse homes</a>'}
+          </div>
+          <div class="card-body" style="padding:0;">
+            ${tenancies.length
+              ? `<table class="data-table"><thead><tr><th>Property</th><th>Status</th><th>Since</th><th>Actions</th></tr></thead>
+                <tbody>${tenancies.slice(0,5).map(t => {
+                  const id = esc(t._id);
+                  return `<tr>
+                    <td><div style="font-weight:500;">${esc(t.property?.name || 'Property')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(t.property?.city || '')}</div></td>
+                    <td>${statusBadge(t.status)}</td>
+                    <td style="color:var(--gray-500);font-size:12px;">${dt(t.startDate || t.createdAt)}</td>
+                    <td><div class="table-actions">
+                      <button class="btn btn-outline btn-sm" data-action="FPH.tenanciesUI.viewDetails" data-value="${id}">Details</button>
+                      ${['active','approved'].includes(t.status) ? '<button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="maintenance">Report issue</button>' : ''}
+                    </div></td>
+                  </tr>`;
+                }).join('')}</tbody></table>`
+              : emptyState('list', 'No tenancies yet', 'Browse available homes to find a property and send a tenancy request.',
+                  '<a class="btn btn-primary btn-sm" href="/index.html#properties">Browse available homes</a>')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Rent to Pay</h3>
+            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="rent">All invoices</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            ${outstandingInvoices.length
+              ? `<table class="data-table"><thead><tr><th>Invoice / Property</th><th>Amount</th><th>Due</th><th>Actions</th></tr></thead>
+                <tbody>${outstandingInvoices.map(invoice => {
+                  const id = esc(invoice._id);
+                  return `<tr>
+                    <td><div style="font-weight:500;">${esc(invoice.description || 'Rent invoice')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(invoice.property?.name || 'Property')} · ${statusBadge(invoice.status)}</div></td>
+                    <td>${ghs(invoice.amount)}</td>
+                    <td style="font-size:12px;${invoice.status === 'overdue' ? 'color:var(--danger);' : ''}">${dt(invoice.dueDate)}</td>
+                    <td><div class="table-actions">
+                      <button class="btn btn-primary btn-sm" data-action="FPH.rentUI.startPaystack('${id}')">Pay</button>
+                      <a class="btn btn-outline btn-sm" href="${FPH.rent.pdfUrl(id)}" target="_blank" rel="noopener noreferrer">Invoice</a>
+                    </div></td>
+                  </tr>`;
+                }).join('')}</tbody></table>`
+              : emptyState('check-circle', 'No rent due', 'Unpaid invoices and due dates will appear here.',
+                  '<button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="rent">View payment history</button>')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Maintenance Progress</h3>
+            ${activeCount ? maintenanceAction : ''}
+          </div>
+          <div class="card-body" style="padding:0;">
+            ${maintenance.length
+              ? `<table class="data-table"><thead><tr><th>Request</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
+                <tbody>${maintenance.slice(0,5).map(item => {
+                  const id = esc(item._id);
+                  return `<tr>
+                    <td><div style="font-weight:500;">${esc(item.title || 'Maintenance request')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(item.property?.name || 'Property')}</div></td>
+                    <td>${statusBadge(item.status)}</td>
+                    <td style="font-size:12px;color:var(--gray-500);">${dt(item.createdAt)}</td>
+                    <td><div class="table-actions">
+                      <button class="btn btn-outline btn-sm" data-action="FPH.maintenanceUI.viewDetails" data-value="${id}">Details</button>
+                      ${item.status === 'completed' && !item.rating ? `<button class="btn btn-outline btn-sm" data-action="FPH.maintenanceUI.openRateModal" data-value="${id}">Rate</button>` : ''}
+                    </div></td>
+                  </tr>`;
+                }).join('')}</tbody></table>`
+              : emptyState('tool', 'No repair requests', activeCount ? 'Report an issue with your home and track updates here.' : 'Maintenance requests are available after a tenancy becomes active.',
+                  activeCount ? '<button class="btn btn-primary btn-sm" data-action="FPH.maintenanceUI.openCreateModal">Report an issue</button>' : '')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Recent Conversations</h3>
+            <button class="btn btn-outline btn-sm" data-action="FPH.dashboardUI.goTo" data-value="inquiries">Open Messages</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            ${messages.length
+              ? `<table class="data-table"><thead><tr><th>Conversation</th><th>Last activity</th><th></th></tr></thead>
+                <tbody>${messages.slice(0,5).map(message => {
+                  const me = FPH.auth.getUser()?._id;
+                  const other = message.sender?._id === me || message.sender === me ? message.recipient : message.sender;
+                  const name = `${other?.firstName || ''} ${other?.lastName || ''}`.trim() || 'Landlord';
+                  return `<tr>
+                    <td><div style="font-weight:500;">${esc(message.subject || 'Conversation')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(message.property?.name || 'Property')} · ${esc(name)}</div></td>
+                    <td style="font-size:12px;color:var(--gray-500);">${ago(message.updatedAt || message.createdAt)}</td>
+                    <td><button class="btn btn-outline btn-sm" data-action="FPH.chatUI.openThread" data-value="${esc(message._id)}">Open</button></td>
+                  </tr>`;
+                }).join('')}</tbody></table>`
+              : emptyState('message-square', 'No conversations yet', 'Messages from landlords appear here. Start one from a property listing.',
+                  '<a class="btn btn-outline btn-sm" href="/index.html#properties">Browse properties</a>')}
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderLandlordOverview(data, user) {
@@ -372,12 +483,13 @@ window.FPH.dashboardUIHelpers = (() => {
       ${invoices.length === 0
         ? emptyState('receipt','No Invoices Yet','No invoices have been generated yet.')
         : `<div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Description</th>${role==='landlord'?'<th>Property / Tenant</th>':''}<th>Amount</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Description</th>${role==='landlord'?'<th>Property / Tenant</th>':role==='tenant'?'<th>Property</th>':''}<th>Amount</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>${invoices.map(inv => {
               const id = esc(inv._id);
               return `<tr>
                 <td><div style="font-weight:500;">${esc(inv.description||'Rent Invoice')}</div></td>
                 ${role==='landlord'?`<td><div style="font-weight:500;">${esc(inv.property?.name||'Property')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(`${inv.tenant?.firstName||''} ${inv.tenant?.lastName||''}`.trim()||'Tenant')}</div></td>`:''}
+                ${role==='tenant'?`<td><div style="font-weight:500;">${esc(inv.property?.name||'Property')}</div><div style="font-size:12px;color:var(--gray-500);">${esc(inv.property?.city||'')}</div></td>`:''}
                 <td style="font-weight:600;">${ghs(inv.amount)}</td>
                 <td style="color:${inv.status==='overdue'?'var(--danger)':'var(--gray-700)'};">${dt(inv.dueDate)}</td>
                 <td>${statusBadge(inv.status)}</td>

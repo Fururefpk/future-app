@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_NAME    = 'fph-v4';
+const CACHE_NAME    = 'fph-v5';
 const API_CACHE     = 'fph-api-v1';
 const OFFLINE_PAGE  = '/index.html';
 

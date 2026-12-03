@@ -45,6 +45,7 @@ window.FPH.chatUI = (() => {
       FPH.toast.success('Inquiry sent successfully.');
       document.getElementById('newInquiryModal').classList.remove('active');
       FPH.dashboard.invalidate('inquiries');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('inquiries');
     } catch (e) { FPH.toast.error(e.message); }
   }
@@ -56,7 +57,9 @@ window.FPH.chatUI = (() => {
     if (!modal) return;
     modal.classList.add('active');
     await _renderThread(id);
-    FPH.chat.markRead(id).catch(() => {});
+    FPH.chat.markRead(id)
+      .then(() => FPH.dashboard.invalidate('overview'))
+      .catch(() => {});
   }
 
   async function _renderThread(id) {
@@ -113,6 +116,7 @@ window.FPH.chatUI = (() => {
       await FPH.chat.reply(_currentId, msg);
       await _renderThread(_currentId);
       FPH.dashboard.invalidate('inquiries');
+      FPH.dashboard.invalidate('overview');
     } catch (e) {
       FPH.toast.error(e.message);
       if (input) input.value = msg;
@@ -124,6 +128,7 @@ window.FPH.chatUI = (() => {
       await FPH.chat.close(id);
       FPH.toast.success('Inquiry closed.');
       FPH.dashboard.invalidate('inquiries');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('inquiries');
     } catch (e) { FPH.toast.error(e.message); }
   }

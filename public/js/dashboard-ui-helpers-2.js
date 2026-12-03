@@ -101,6 +101,7 @@ window.FPH.dashboardUIHelpers2 = (() => {
               <td>${badge(x.status)}</td>
               <td style="font-size:12px;color:var(--gray-400);">${dt(x.createdAt)}</td>
               <td><div class="table-actions">
+                <button class="btn btn-outline btn-sm" data-action="FPH.maintenanceUI.viewDetails" data-value="${esc(x._id)}">Details</button>
                 ${role!=='tenant'&&x.status!=='completed'&&x.status!=='cancelled'
                   ? `<select class="form-control" style="height:32px;font-size:12px;padding:0 8px;min-width:130px;" data-action-change="FPH.maintenanceUI.updateStatus" data-value="${esc(x._id)}">
                       <option value="">Update status</option>

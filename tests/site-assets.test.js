@@ -26,6 +26,17 @@ test('the property illustrations are valid SVG and small enough for mobile data'
   });
 });
 
+test('tenant record detail modals have close icons wired in the dashboard shell', () => {
+  const html = read('dashboard.html');
+  const app = read('js/app.js');
+  ['tenancyDetailCloseIcon', 'maintenanceDetailCloseIcon'].forEach(id => {
+    expect(html).toContain(`id="${id}"`);
+    expect(app).toContain(`${id}: 'close'`);
+  });
+  expect(html).toContain('id="maintenanceDetailModal"');
+  expect(html).toContain('id="tenancyDetailModal"');
+});
+
 test('category illustrations load eagerly without browser lazy-load placeholders', () => {
   const html = read('index.html');
   const categoryImages = [...html.matchAll(/<img\b[^>]*src="\/images\/(?:apartment-block|modern-house|studio|office-building)\.svg"[^>]*>/g)];

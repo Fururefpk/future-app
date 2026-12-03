@@ -67,6 +67,7 @@ window.FPH.tenanciesUI = (() => {
       await FPH.tenancies.end(id, reason);
       FPH.toast.success('Tenancy ended.');
       FPH.dashboard.invalidate('tenancies');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('tenancies');
     } catch (e) { FPH.toast.error(e.message); }
   }

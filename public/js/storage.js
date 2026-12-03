@@ -26,6 +26,7 @@ window.FPH.storage = (() => {
     get(key)    { const h=this._store.get(key); return (h&&Date.now()-h.ts<this.TTL) ? h.data : null; },
     set(key,d)  { this._store.set(key,{data:d,ts:Date.now()}); },
     del(key)    { this._store.delete(key); },
+    delPrefix(prefix) { for (const key of this._store.keys()) if (key.startsWith(prefix)) this._store.delete(key); },
     clear()     { this._store.clear(); },
   };
 

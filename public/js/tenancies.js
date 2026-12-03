@@ -22,22 +22,22 @@ window.FPH.tenancies = (() => {
   }
 
   async function request(propertyId, message) {
-    Cache.del('tenancies:mine:{}');
+    Cache.delPrefix('tenancies:mine:');
     return api.post('/tenancies', {propertyId, message});
   }
 
   async function respond(id, decision, reason) {
-    Cache.del('tenancies:mine:{}');
+    Cache.delPrefix('tenancies:mine:');
     return api.patch(`/tenancies/${id}/decision`, {decision, reason});
   }
 
   async function end(id, reason) {
-    Cache.del('tenancies:mine:{}');
+    Cache.delPrefix('tenancies:mine:');
     return api.patch(`/tenancies/${id}/end`, {reason});
   }
 
   async function bulkDecide(ids, decision) {
-    Cache.clear();
+    Cache.delPrefix('tenancies:mine:');
     return api.post('/tenancies/bulk-decision', {ids, decision});
   }
 

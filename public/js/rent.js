@@ -13,16 +13,20 @@ window.FPH.rent = (() => {
   async function getAll(params={})   { return api.get('/rent/invoices',{params}); }
   async function getById(id)         { return api.get(`/rent/invoices/${id}`); }
   async function getPayments(id)     { return api.get(`/rent/invoices/${id}/payments`); }
-  async function generate(payload)   { Cache.del('rent:mine:{}'); return api.post('/rent/invoices',payload); }
-  async function update(id,payload)  { Cache.del(`rent:${id}`); return api.put(`/rent/invoices/${id}`,payload); }
-  async function voidInvoice(id)     { Cache.del('rent:mine:{}'); return api.del(`/rent/invoices/${id}`); }
+  async function generate(payload)   { Cache.delPrefix('rent:mine:'); return api.post('/rent/invoices',payload); }
+  async function update(id,payload)  { Cache.delPrefix('rent:mine:'); Cache.del(`rent:${id}`); return api.put(`/rent/invoices/${id}`,payload); }
+  async function voidInvoice(id)     { Cache.delPrefix('rent:mine:'); return api.del(`/rent/invoices/${id}`); }
   async function revenueSummary(p)   { return api.get('/rent/summary',{params:p}); }
   async function reminders(params)   { return api.get('/rent/reminders',{params}); }
   async function initializePaystack(invoiceId) { return api.post(`/rent/invoices/${invoiceId}/paystack/initialize`); }
-  async function verifyPaystack(invoiceId, reference) { return api.post(`/rent/invoices/${invoiceId}/paystack/verify`, { reference }); }
+  async function verifyPaystack(invoiceId, reference) {
+    const response = await api.post(`/rent/invoices/${invoiceId}/paystack/verify`, { reference });
+    Cache.delPrefix('rent:mine:');
+    return response;
+  }
 
   async function recordPayment(invoiceId, payload) {
-    Cache.del('rent:mine:{}');
+    Cache.delPrefix('rent:mine:');
     return api.post(`/rent/invoices/${invoiceId}/payments`, payload, {
       idempotencyKey: `pay_${invoiceId}_${payload.transactionRef||Date.now()}`,
     });

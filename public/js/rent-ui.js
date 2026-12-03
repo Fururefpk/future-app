@@ -41,6 +41,7 @@ window.FPH.rentUI = (() => {
       FPH.toast.success('Invoice generated successfully.', 'Invoice Created');
       document.getElementById('generateInvoiceModal').classList.remove('active');
       FPH.dashboard.invalidate('rent');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('rent');
     } catch (e) { FPH.toast.error(e.message); }
   }
@@ -72,6 +73,7 @@ window.FPH.rentUI = (() => {
       FPH.toast.success('Paystack payment verified successfully.', 'Payment Confirmed');
       window.history.replaceState({}, document.title, window.location.pathname);
       FPH.dashboard.invalidate('rent');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('rent');
     } catch (e) { FPH.toast.error(`Payment verification failed: ${e.message}`); }
   }
@@ -91,6 +93,7 @@ window.FPH.rentUI = (() => {
       FPH.toast.success('Payment recorded successfully.', 'Payment Confirmed');
       document.getElementById('payModal').classList.remove('active');
       FPH.dashboard.invalidate('rent');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('rent');
     } catch (e) { FPH.toast.error(e.message); }
   }
@@ -101,6 +104,7 @@ window.FPH.rentUI = (() => {
       await FPH.rent.voidInvoice(id);
       FPH.toast.success('Invoice voided.');
       FPH.dashboard.invalidate('rent');
+      FPH.dashboard.invalidate('overview');
       FPH.dashboardUI.goTo('rent');
     } catch (e) { FPH.toast.error(e.message); }
   }
